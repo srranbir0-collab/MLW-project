@@ -836,7 +836,7 @@ def dashboard():
         </article>
 
         <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Member 03 · Team Lead</span>
+          <span class="member-badge">Member 03 · 25E102B91</span>
           <h3 class="member-name decrypt-name" data-text="Pratyush Biswal">Pratyush Biswal</h3>
           <div class="member-role">Ensembles, Tuning &amp; Dual Regimes</div>
           <p class="member-detail">10-model benchmark, 5-fold TimeSeriesSplit CV, Grid/Random search, casual+registered decomposition, and Regime B.</p>
@@ -844,8 +844,8 @@ def dashboard():
         </article>
 
         <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Member 04 · 25E118A71</span>
-          <h3 class="member-name decrypt-name" data-text="Soumya Jyoti Ranbir">Soumya Jyoti Ranbir</h3>
+          <span class="member-badge">Team Lead · 25E118A71</span>
+          <h3 class="member-name decrypt-name" data-text="Soumyajyoti Ranbir">Soumyajyoti Ranbir</h3>
           <h3 class="member-role" style="margin-top:0;">Evaluation, CQR, Tests &amp; Live App</h3>
           <p class="member-detail">MAE/MSE/RMSE/R² evaluation, efficiency Pareto, Conformalized Quantile Regression, unit tests, and FastAPI UI.</p>
           <div class="member-tags"><span class="m-tag" translate="no">src/evaluation.py</span><span class="m-tag" translate="no">app.py</span><span class="m-tag">Ch. 7 &amp; Ch. 8</span></div>

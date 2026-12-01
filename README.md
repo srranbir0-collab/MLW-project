@@ -23,10 +23,10 @@
 
 | Member | Ownership | Code Modules | Report Chapters |
 | :--- | :--- | :--- | :--- |
-| **Swattik Bhattacharjee** | Problem Formulation, Data Audit & EDA | `src/eda.py` | Ch. 1 (Intro), Ch. 4 (Dataset & EDA), References |
-| **Priti Pragya Pradhan** | Leakage-Safe Splitting, Preprocessing & Feature Engineering | `src/features.py`, `src/preprocessing.py` | Ch. 3 (Problem Formulation & Architecture), Ch. 5 (Preprocessing & Feature Engineering) |
-| **Pratyush Biswal** | Baselines, Ensembles, Tuning & Advanced Regimes | `src/models.py`, `src/tuning.py`, `src/advanced_modeling.py` | Ch. 2 (Literature Survey), Ch. 6 (Model Development & Implementation) |
-| **Soumya Jyoti Ranbir** | Evaluation Metrics, Efficiency, UQ, Packaging & Live App | `src/evaluation.py`, `run_all.py`, `predict.py`, `app.py` | Ch. 7 (Results & Discussion), Ch. 8 (Conclusion), Appendices A & B |
+| **Swattik Bhattacharjee** (`25E102B55`) | Problem Formulation, Data Audit & EDA | `src/eda.py` | Ch. 1 (Intro), Ch. 4 (Dataset & EDA), References |
+| **Priti Pragya Pradhan** (`25E116D30`) | Leakage-Safe Splitting, Preprocessing & Feature Engineering | `src/features.py`, `src/preprocessing.py` | Ch. 3 (Problem Formulation & Architecture), Ch. 5 (Preprocessing & Feature Engineering) |
+| **Pratyush Biswal** (`25E102B91`) | Baselines, Ensembles, Tuning & Advanced Regimes | `src/models.py`, `src/tuning.py`, `src/advanced_modeling.py` | Ch. 2 (Literature Survey), Ch. 6 (Model Development & Implementation) |
+| **Soumyajyoti Ranbir** (`25E118A71` · **Team Lead**) | Evaluation Metrics, Efficiency, UQ, Packaging & Live App | `src/evaluation.py`, `run_all.py`, `predict.py`, `app.py` | Ch. 7 (Results & Discussion), Ch. 8 (Conclusion), Appendices A & B |
 
 ---
 
