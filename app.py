@@ -509,45 +509,7 @@ def dashboard():
     @media (prefers-reduced-motion: reduce) {{
       .pulse-dot, .shiny-text {{ animation: none; }}
       .preset-btn, .btn-primary, .team-card {{ transition: none; }}
-      #bike-stage, .click-ripple, .bike-trail-dot {{ display: none !important; }}
     }}
-
-    /* INTERACTIVE CLICK-TO-RIDE BICYCLE */
-    #bike-stage {{
-      position: fixed; inset: 0; pointer-events: none; z-index: 90; overflow: hidden;
-    }}
-    #roam-bike {{
-      position: fixed; left: 0; top: 0; width: 64px; height: 40px;
-      pointer-events: auto; cursor: pointer;
-      filter: drop-shadow(0 6px 14px rgba(224, 122, 95, 0.32));
-      will-change: transform;
-    }}
-    #roam-bike-inner {{
-      width: 100%; height: 100%; transform-origin: center bottom;
-    }}
-    .bike-wheel {{ transform-box: fill-box; transform-origin: center; }}
-    .bike-trail-dot {{
-      position: fixed; width: 5px; height: 5px; border-radius: 50%;
-      background: var(--gold); pointer-events: none; opacity: 0.7;
-    }}
-    .click-ripple {{
-      position: fixed; width: 14px; height: 14px; border-radius: 50%;
-      border: 1.5px solid var(--copper); pointer-events: none;
-      transform: translate(-50%, -50%);
-    }}
-    .bike-bubble {{
-      position: fixed; pointer-events: none; z-index: 95;
-      background: rgba(24, 20, 18, 0.94); border: 1px solid var(--gold);
-      color: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 11px;
-      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
-    }}
-    .nav-toggle {{
-      appearance: none; border: 1px solid var(--line); background: var(--surface-solid);
-      color: var(--ink-muted); font-size: 12px; padding: 5px 11px; border-radius: 999px;
-      cursor: pointer; touch-action: manipulation;
-      transition: color 150ms ease, border-color 150ms ease;
-    }}
-    .nav-toggle:hover {{ color: var(--gold); border-color: var(--gold); }}
   </style>
 </head>
 <body>
@@ -564,7 +526,6 @@ def dashboard():
           <a href="#diagnostics" class="pill-link" data-sec="#diagnostics" onclick="scrollToId(event, '#diagnostics')">Diagnostic Figures</a>
           <a href="#team" class="pill-link" data-sec="#team" onclick="scrollToId(event, '#team')">Team</a>
         </div>
-        <button type="button" id="bike-toggle" class="nav-toggle" onclick="toggleBike()">Bike: On</button>
       </div>
     </div>
   </nav>
@@ -875,33 +836,6 @@ def dashboard():
     <span>SmartRide · CSE 2793 Machine Learning Workshop 1 · ITER, Siksha ‘O’ Anusandhan</span>
     <span>UCI Bike Sharing Dataset (17,379 hourly records) · Reproducible Seed 42</span>
   </footer>
-
-  <!-- Interactive Click-to-Ride Bicycle Layer -->
-  <div id="bike-stage" aria-hidden="true">
-    <div id="roam-bike" title="Click anywhere to ride here, or click the bike for a wheelie!">
-      <div id="roam-bike-inner">
-        <svg viewBox="0 0 80 50" width="64" height="40" fill="none">
-          <!-- Rear & Front Wheels -->
-          <g class="bike-wheel" id="wheel-rear">
-            <circle cx="18" cy="34" r="11" stroke="#d4a373" stroke-width="2.4" />
-            <line x1="18" y1="23" x2="18" y2="45" stroke="#d4a373" stroke-width="1" opacity="0.6" />
-            <line x1="7" y1="34" x2="29" y2="34" stroke="#d4a373" stroke-width="1" opacity="0.6" />
-          </g>
-          <g class="bike-wheel" id="wheel-front">
-            <circle cx="62" cy="34" r="11" stroke="#d4a373" stroke-width="2.4" />
-            <line x1="62" y1="23" x2="62" y2="45" stroke="#d4a373" stroke-width="1" opacity="0.6" />
-            <line x1="51" y1="34" x2="73" y2="34" stroke="#d4a373" stroke-width="1" opacity="0.6" />
-          </g>
-          <!-- Frame -->
-          <path d="M18 34 L36 34 L49 18 L29 18 Z" stroke="#e07a5f" stroke-width="2.6" stroke-linejoin="round" />
-          <path d="M36 34 L27 14 M23 14 L32 14" stroke="#faf5ef" stroke-width="2.2" stroke-linecap="round" />
-          <path d="M62 34 L48 12 L56 12" stroke="#faf5ef" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-          <!-- Headlight glow -->
-          <circle cx="57" cy="14" r="2.5" fill="#d4a373" />
-        </svg>
-      </div>
-    </div>
-  </div>
 
   <!-- Animation & WebGL Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
@@ -1254,126 +1188,6 @@ function applyPreset(hr, season, mnth, wd, hol, ws, temp, hum, wind) {{
   if (q.has('w')) document.getElementById('wind_kmh').value = q.get('w');
   onInputChange(true);
 }})();
-
-// 7. Interactive Click-to-Ride Bicycle Animation
-let bikeEnabled = true;
-const bikeEl = document.getElementById('roam-bike');
-const bikeInner = document.getElementById('roam-bike-inner');
-const bikeStage = document.getElementById('bike-stage');
-let bikePos = {{ x: 64, y: Math.max(120, window.innerHeight - 86) }};
-let wheelAngle = 0;
-
-function toggleBike() {{
-  bikeEnabled = !bikeEnabled;
-  document.getElementById('bike-toggle').textContent = bikeEnabled ? 'Bike: On' : 'Bike: Off';
-  bikeEl.style.display = bikeEnabled ? 'block' : 'none';
-}}
-
-function spawnTrailDot(x, y) {{
-  if (!bikeStage || prefersReduced) return;
-  const dot = document.createElement('div');
-  dot.className = 'bike-trail-dot';
-  dot.style.left = x + 'px';
-  dot.style.top = y + 'px';
-  bikeStage.appendChild(dot);
-  if (window.gsap) {{
-    gsap.to(dot, {{
-      opacity: 0, scale: 0.2, duration: 0.55, ease: 'power1.out',
-      onComplete: () => dot.remove()
-    }});
-  }} else {{
-    setTimeout(() => dot.remove(), 500);
-  }}
-}}
-
-function spawnRipple(x, y) {{
-  if (!bikeStage || prefersReduced) return;
-  const r = document.createElement('div');
-  r.className = 'click-ripple';
-  r.style.left = x + 'px';
-  r.style.top = y + 'px';
-  bikeStage.appendChild(r);
-  if (window.gsap) {{
-    gsap.to(r, {{
-      width: 54, height: 54, opacity: 0, duration: 0.6, ease: 'power2.out',
-      onComplete: () => r.remove()
-    }});
-  }} else {{
-    setTimeout(() => r.remove(), 500);
-  }}
-}}
-
-function rideBikeTo(targetX, targetY) {{
-  if (!bikeEnabled || prefersReduced || !window.gsap || !bikeEl) return;
-  const clampedX = Math.max(20, Math.min(window.innerWidth - 84, targetX - 32));
-  const clampedY = Math.max(76, Math.min(window.innerHeight - 54, targetY - 28));
-  const dx = clampedX - bikePos.x;
-  const dy = clampedY - bikePos.y;
-  const dist = Math.hypot(dx, dy);
-  if (dist < 10) return;
-
-  const facing = dx >= 0 ? 1 : -1;
-  const tiltDeg = Math.max(-14, Math.min(14, (dy / Math.max(120, dist)) * 18)) * facing;
-  const dur = Math.max(0.45, Math.min(1.5, dist / 650));
-
-  gsap.set(bikeInner, {{ scaleX: facing, rotation: tiltDeg }});
-  let lastTrail = 0;
-
-  gsap.to(bikePos, {{
-    x: clampedX, y: clampedY, duration: dur, ease: 'power2.out', overwrite: 'auto',
-    onUpdate: () => {{
-      gsap.set(bikeEl, {{ x: bikePos.x, y: bikePos.y }});
-      wheelAngle += 14 * facing;
-      gsap.set('#wheel-rear, #wheel-front', {{ rotation: wheelAngle }});
-      const now = performance.now();
-      if (now - lastTrail > 45) {{
-        lastTrail = now;
-        spawnTrailDot(bikePos.x + (facing > 0 ? 12 : 52), bikePos.y + 34);
-      }}
-    }},
-    onComplete: () => {{
-      gsap.to(bikeInner, {{ rotation: 0, duration: 0.25, ease: 'power2.out' }});
-    }}
-  }});
-}}
-
-if (!prefersReduced && window.gsap && bikeEl) {{
-  gsap.set(bikeEl, {{ x: bikePos.x, y: bikePos.y }});
-
-  // Click anywhere on page -> ripple + bike rides to click
-  document.addEventListener('click', e => {{
-    if (!bikeEnabled) return;
-    if (e.target.closest('#roam-bike') || e.target.closest('#bike-toggle')) return;
-    spawnRipple(e.clientX, e.clientY);
-    rideBikeTo(e.clientX, e.clientY);
-  }});
-
-  // Click on the bike itself -> playful wheelie + dispatch badge
-  bikeEl.addEventListener('click', e => {{
-    e.stopPropagation();
-    gsap.timeline()
-      .to(bikeInner, {{ rotation: -24, y: -10, duration: 0.22, ease: 'power2.out' }})
-      .to(bikeInner, {{ rotation: 0, y: 0, duration: 0.35, ease: 'bounce.out' }});
-
-    const bubble = document.createElement('div');
-    bubble.className = 'bike-bubble';
-    const curTotal = document.getElementById('total').textContent || 'SmartRide';
-    bubble.textContent = 'SmartRide · ' + curTotal;
-    bubble.style.left = Math.min(window.innerWidth - 180, bikePos.x + 8) + 'px';
-    bubble.style.top = Math.max(66, bikePos.y - 30) + 'px';
-    bikeStage.appendChild(bubble);
-    gsap.fromTo(bubble, {{ opacity: 0, y: 6 }}, {{ opacity: 1, y: 0, duration: 0.2 }});
-    gsap.to(bubble, {{ opacity: 0, y: -12, delay: 1.1, duration: 0.35, onComplete: () => bubble.remove() }});
-  }});
-
-  // Subtle idle patrol every 6s if user hasn't clicked recently
-  setInterval(() => {{
-    if (!bikeEnabled || gsap.isTweening(bikePos)) return;
-    const rx = 80 + Math.random() * (window.innerWidth - 200);
-    const ry = Math.max(120, window.innerHeight - 110 + (Math.random() - 0.5) * 40);
-    rideBikeTo(rx, ry);
-  }}, 6500);
-}}
 </script>
 </body>
 </html>"""
