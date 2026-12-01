@@ -72,8 +72,9 @@ def predict_demand(req: PredictRequest):
     registered = float(np.maximum(0.0, DECOMP["registered"].predict(X_new)[0]))
     total = casual + registered
 
-    p10 = float(np.maximum(0.0, min(total, UQ["p10"].predict(X_new)[0])))
-    p90 = float(np.maximum(total, UQ["p90"].predict(X_new)[0]))
+    q_hat = float(UQ.get("q_hat", 0.0))
+    p10 = float(np.maximum(0.0, min(total, UQ["p10"].predict(X_new)[0]) - q_hat))
+    p90 = float(np.maximum(total, UQ["p90"].predict(X_new)[0] + q_hat))
 
     if total >= 400:
         advisory = "High-Demand Surge — Pre-position bikes at transit & downtown hubs."
@@ -105,8 +106,9 @@ def predict_day_curve(req: PredictRequest):
     casual = np.maximum(0.0, DECOMP["casual"].predict(X_day))
     registered = np.maximum(0.0, DECOMP["registered"].predict(X_day))
     total = casual + registered
-    p10 = np.maximum(0.0, np.minimum(total, UQ["p10"].predict(X_day)))
-    p90 = np.maximum(total, UQ["p90"].predict(X_day))
+    q_hat = float(UQ.get("q_hat", 0.0))
+    p10 = np.maximum(0.0, np.minimum(total, UQ["p10"].predict(X_day)) - q_hat)
+    p90 = np.maximum(total, UQ["p90"].predict(X_day) + q_hat)
 
     return {
         "hours": list(range(24)),

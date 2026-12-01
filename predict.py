@@ -52,8 +52,9 @@ def main() -> None:
     reg_pred = np.maximum(0.0, decomp["registered"].predict(X_new))
     total_pred = casual_pred + reg_pred
 
-    p10 = np.maximum(0.0, uq["p10"].predict(X_new))
-    p90 = np.maximum(total_pred, uq["p90"].predict(X_new))
+    q_hat = float(uq.get("q_hat", 0.0))
+    p10 = np.maximum(0.0, np.minimum(total_pred, uq["p10"].predict(X_new)) - q_hat)
+    p90 = np.maximum(total_pred, uq["p90"].predict(X_new) + q_hat)
 
     print("\n=== SmartRide Decomposed & Uncertainty-Aware Inference Demo ===")
     for i, scenario in enumerate(sample_scenarios["scenario"]):

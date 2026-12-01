@@ -1,2 +1,3 @@
-Nominal Interval,Empirical Coverage (%),Mean Interval Width (Bikes),Median (P50) MAE,Median (P50) R2
-80% (P10 - P90),57.62,105.97,42.876,0.9072
+Method,Empirical Coverage (%),Mean Interval Width (Bikes),Median (P50) MAE,Median (P50) R2
+Raw Quantile (P10 - P90),57.62,105.97,42.876,0.9072
+Conformalized CQR (q_hat=9.1),71.49,123.61,42.876,0.9072

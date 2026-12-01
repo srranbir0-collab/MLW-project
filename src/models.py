@@ -8,7 +8,12 @@ wrapped cleanly inside leak-free scikit-learn pipelines.
 from __future__ import annotations
 
 from sklearn.dummy import DummyRegressor
-from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+from sklearn.ensemble import (
+    GradientBoostingRegressor,
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+    VotingRegressor,
+)
 from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
@@ -58,6 +63,39 @@ def get_candidate_estimators() -> dict[str, object]:
             tree_method="hist",
             n_jobs=-1,
             random_state=RANDOM_STATE,
+        ),
+        "HistGradientBoosting": HistGradientBoostingRegressor(
+            max_iter=300,
+            max_depth=8,
+            learning_rate=0.06,
+            random_state=RANDOM_STATE,
+        ),
+        "Ensemble (XGB + HistGB)": VotingRegressor(
+            estimators=[
+                (
+                    "xgb",
+                    XGBRegressor(
+                        n_estimators=350,
+                        max_depth=5,
+                        learning_rate=0.055,
+                        subsample=0.88,
+                        colsample_bytree=0.92,
+                        reg_lambda=3.0,
+                        tree_method="hist",
+                        n_jobs=-1,
+                        random_state=RANDOM_STATE,
+                    ),
+                ),
+                (
+                    "hgb",
+                    HistGradientBoostingRegressor(
+                        max_iter=300,
+                        max_depth=8,
+                        learning_rate=0.06,
+                        random_state=RANDOM_STATE,
+                    ),
+                ),
+            ]
         ),
         "Neural Network (MLP)": MLPRegressor(
             hidden_layer_sizes=(128, 64),

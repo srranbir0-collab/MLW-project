@@ -164,9 +164,6 @@ def run_efficiency_benchmark(
     """
     feature_cols = list(X_dev.columns)
     estimators = get_candidate_estimators()
-    estimators["HistGradientBoosting"] = HistGradientBoostingRegressor(
-        max_iter=300, max_depth=8, learning_rate=0.06, random_state=RANDOM_STATE
-    )
 
     rows = []
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -214,14 +211,40 @@ def run_uncertainty_quantification(
     y_test: np.ndarray,
 ) -> pd.DataFrame:
     """
-    Train quantile HistGradientBoosting models (P10, P50, P90) to produce an
-    80% prediction interval for operational staffing & rebalancing buffers.
+    Train quantile HistGradientBoosting models (P10, P50, P90) and apply
+    Conformalized Quantile Regression (CQR) calibration on the latest 20% of
+    development data to produce calibrated 80% prediction intervals.
     """
     feature_cols = list(X_dev.columns)
     quantiles = {"p10": 0.10, "p50": 0.50, "p90": 0.90}
-    q_pipes = {}
-    q_preds = {}
 
+    # Chronological split inside dev for CQR calibration (never touches test)
+    cal_split = int(len(X_dev) * 0.80)
+    X_sub, y_sub = X_dev.iloc[:cal_split], y_dev[:cal_split]
+    X_cal, y_cal = X_dev.iloc[cal_split:], y_dev[cal_split:]
+
+    cal_preds = {}
+    for key in ("p10", "p90"):
+        est = HistGradientBoostingRegressor(
+            loss="quantile",
+            quantile=quantiles[key],
+            max_iter=300,
+            max_depth=7,
+            learning_rate=0.06,
+            random_state=RANDOM_STATE,
+        )
+        pipe = make_model_pipeline(est, feature_cols)
+        pipe.fit(X_sub, y_sub)
+        cal_preds[key] = np.maximum(0.0, pipe.predict(X_cal))
+
+    scores = np.maximum(cal_preds["p10"] - y_cal, y_cal - cal_preds["p90"])
+    n_cal = len(scores)
+    q_level = min(1.0, 0.80 * (1.0 + 1.0 / n_cal))
+    q_hat = float(np.quantile(scores, q_level))
+
+    # Refit final quantile models on full development data
+    q_pipes = {"q_hat": q_hat}
+    q_preds = {}
     for key, q in quantiles.items():
         est = HistGradientBoostingRegressor(
             loss="quantile",
@@ -238,29 +261,38 @@ def run_uncertainty_quantification(
 
     joblib.dump(q_pipes, OUTPUTS_DIR / "quantile_pipelines.joblib")
 
-    # Enforce monotonic bounds P10 <= P50 <= P90
-    p10 = np.minimum(q_preds["p10"], q_preds["p50"])
-    p90 = np.maximum(q_preds["p90"], q_preds["p50"])
     p50 = q_preds["p50"]
+    raw_p10 = np.minimum(q_preds["p10"], p50)
+    raw_p90 = np.maximum(q_preds["p90"], p50)
+    raw_cov = float(np.mean((y_test >= raw_p10) & (y_test <= raw_p90)) * 100.0)
+    raw_width = float(np.mean(raw_p90 - raw_p10))
 
-    covered = (y_test >= p10) & (y_test <= p90)
-    coverage_pct = float(np.mean(covered) * 100.0)
-    mean_width = float(np.mean(p90 - p10))
+    cqr_p10 = np.maximum(0.0, raw_p10 - q_hat)
+    cqr_p90 = np.maximum(p50, raw_p90 + q_hat)
+    cqr_cov = float(np.mean((y_test >= cqr_p10) & (y_test <= cqr_p90)) * 100.0)
+    cqr_width = float(np.mean(cqr_p90 - cqr_p10))
+
     m_p50 = compute_metrics(y_test, p50)
-
     uq_df = pd.DataFrame(
         [
             {
-                "Nominal Interval": "80% (P10 - P90)",
-                "Empirical Coverage (%)": round(coverage_pct, 2),
-                "Mean Interval Width (Bikes)": round(mean_width, 2),
+                "Method": "Raw Quantile (P10 - P90)",
+                "Empirical Coverage (%)": round(raw_cov, 2),
+                "Mean Interval Width (Bikes)": round(raw_width, 2),
                 "Median (P50) MAE": round(m_p50["MAE"], 4),
                 "Median (P50) R2": round(m_p50["R2"], 4),
-            }
+            },
+            {
+                "Method": f"Conformalized CQR (q_hat={q_hat:.1f})",
+                "Empirical Coverage (%)": round(cqr_cov, 2),
+                "Mean Interval Width (Bikes)": round(cqr_width, 2),
+                "Median (P50) MAE": round(m_p50["MAE"], 4),
+                "Median (P50) R2": round(m_p50["R2"], 4),
+            },
         ]
     )
     uq_df.to_csv(TABLES_DIR / "uncertainty_coverage.csv", index=False)
-    _plot_prediction_intervals(y_test, p10, p50, p90, coverage_pct)
+    _plot_prediction_intervals(y_test, cqr_p10, p50, cqr_p90, cqr_cov)
     return uq_df
 
 
