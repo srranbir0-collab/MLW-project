@@ -1,9 +1,12 @@
 """
-Interactive Viva Web Dashboard (FastAPI + Uvicorn).
+Interactive Presentation-Grade Viva Web Dashboard (FastAPI + Uvicorn).
 
-Designed with clean editorial mobility-analytics typography, tabular-nums alignment,
-full keyboard/focus-visible accessibility, URL state sync, and a live 24-hour
-demand & uncertainty curve.
+Combines:
+  - Vanta.js (WebGL 3D NET topology in hero)
+  - Lenis (butter-smooth inertia scrolling)
+  - GSAP + ScrollTrigger (choreographed hero SplitText, kinetic KPI count-ups, SVG curve draw)
+  - ReactBits-inspired SpotlightCards (cursor-tracking radial sheen) & Magnetic preset pills
+  - Full keyboard/focus-visible accessibility, tabular-nums, and URL state sync
 
 Run with:
     python app.py
@@ -146,82 +149,195 @@ def dashboard():
             )
 
     return f"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" style="color-scheme: dark;">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f5f3ee" />
-  <title>SmartRide — Hourly Bike Demand Simulator</title>
+  <meta name="theme-color" content="#070b0e" />
+  <title>SmartRide — Urban Bike Demand Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {{
-      --bg: #f5f3ee;
-      --surface: #ffffff;
-      --surface-muted: #efece4;
-      --ink: #14171a;
-      --ink-muted: #525866;
-      --line: #ddd8cc;
-      --accent: #0f766e;
-      --accent-soft: #e6f4f1;
-      --amber: #b45309;
-      --amber-soft: #fef3c7;
-      --radius: 8px;
+      --bg: #070b0e;
+      --surface: rgba(16, 22, 27, 0.86);
+      --surface-solid: #10161b;
+      --line: rgba(255, 255, 255, 0.10);
+      --ink: #f3f6f8;
+      --ink-muted: #94a3b8;
+      --accent: #14b8a6;
+      --accent-glow: rgba(20, 184, 166, 0.22);
+      --amber: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.16);
+      --radius: 12px;
     }}
     *, *::before, *::after {{ box-sizing: border-box; }}
-    html {{
+    html.lenis, html.lenis body {{ height: auto; }}
+    .lenis.lenis-smooth {{ scroll-behavior: auto !important; }}
+    body {{
+      margin: 0;
       background: var(--bg);
       color: var(--ink);
       font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
     }}
-    body {{ margin: 0; line-height: 1.5; }}
     .skip-link {{
       position: absolute; left: -9999px; top: 8px;
-      background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px;
-      font-size: 13px; text-decoration: none; z-index: 100;
+      background: var(--accent); color: #041311; padding: 8px 14px; border-radius: 6px;
+      font-size: 13px; font-weight: 600; text-decoration: none; z-index: 200;
     }}
     .skip-link:focus {{ left: 16px; }}
     :focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
 
-    .page {{ max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }}
-    header {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-      gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); margin-bottom: 24px;
+    /* HERO WITH VANTA.JS WEBGL NET */
+    .hero {{
+      position: relative;
+      min-height: 88vh;
+      display: flex;
+      align-items: center;
+      padding: 64px 24px 56px;
+      border-bottom: 1px solid var(--line);
+      overflow: hidden;
+    }}
+    #vanta-bg {{
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }}
+    .hero-scrim {{
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 25% 40%, rgba(7,11,14,0.35), rgba(7,11,14,0.88) 78%);
+      z-index: 1;
+      pointer-events: none;
+    }}
+    .wrap {{
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
     }}
     .eyebrow {{
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.08em;
-      text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+      letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.28);
+      margin-bottom: 18px;
+    }}
+    .pulse-dot {{
+      width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s infinite;
+    }}
+    @keyframes pulse {{
+      0%, 100% {{ opacity: 1; transform: scale(1); }}
+      50% {{ opacity: 0.45; transform: scale(1.35); }}
     }}
     h1 {{
-      font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
-      font-size: clamp(30px, 4vw, 42px); line-height: 1.08; margin: 0;
-      letter-spacing: -0.015em; text-wrap: balance;
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(44px, 6.4vw, 82px);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+      max-width: 16ch;
+      text-wrap: balance;
     }}
-    .subtitle {{ color: var(--ink-muted); font-size: 14px; margin: 6px 0 0; max-width: 62ch; }}
+    .split-word {{ display: inline-block; overflow: hidden; vertical-align: bottom; }}
+    .split-inner {{ display: inline-block; }}
+    .hero-sub {{
+      font-size: clamp(15px, 1.4vw, 18px);
+      color: var(--ink-muted);
+      max-width: 58ch;
+      margin: 0 0 28px;
+    }}
+    .hero-metrics {{
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 30px;
+    }}
+    @media (max-width: 820px) {{ .hero-metrics {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+    .hero-stat {{
+      background: rgba(16, 22, 27, 0.72);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }}
+    .hero-stat-val {{
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 24px; font-weight: 600; color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }}
+    .hero-stat-lbl {{ font-size: 12px; color: var(--ink-muted); margin-top: 2px; }}
+
+    .cta-row {{ display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }}
+    .btn-primary {{
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent); color: #041311; font-weight: 600; font-size: 14px;
+      padding: 12px 20px; border-radius: 999px; border: none; text-decoration: none;
+      cursor: pointer; touch-action: manipulation;
+      transition: transform 160ms ease, background-color 160ms ease;
+    }}
+    .btn-primary:hover {{ background: #2dd4bf; transform: translateY(-1px); }}
+
+    /* MAIN SIMULATOR SECTION */
+    .section {{ max-width: 1200px; margin: 0 auto; padding: 56px 24px; }}
+    .sec-head {{
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 24px;
+    }}
+    h2.sec-title {{
+      font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
+      font-size: clamp(28px, 3.6vw, 40px); margin: 0; line-height: 1.08;
+    }}
     .presets {{ display: flex; flex-wrap: wrap; gap: 8px; }}
     .preset-btn {{
-      appearance: none; border: 1px solid var(--line); background: var(--surface);
-      color: var(--ink); padding: 7px 12px; border-radius: 999px; font-size: 12.5px;
+      appearance: none; border: 1px solid var(--line); background: var(--surface-solid);
+      color: var(--ink); padding: 8px 14px; border-radius: 999px; font-size: 12.5px;
       font-weight: 500; cursor: pointer; touch-action: manipulation;
-      transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+      transition: transform 150ms cubic-bezier(.2,.8,.2,1), border-color 150ms ease, background-color 150ms ease;
     }}
-    .preset-btn:hover {{ background: var(--surface-muted); border-color: #bfb8a8; transform: translateY(-1px); }}
-    .preset-btn:active {{ transform: translateY(0); }}
+    .preset-btn:hover {{ border-color: var(--accent); background: rgba(20, 184, 166, 0.12); }}
 
     .workspace {{ display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }}
-    @media (max-width: 920px) {{ .workspace {{ grid-template-columns: 1fr; }} }}
+    @media (max-width: 940px) {{ .workspace {{ grid-template-columns: 1fr; }} }}
 
-    .panel {{
-      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-      padding: 20px;
+    /* REACTBITS-STYLE SPOTLIGHT CARD */
+    .spotlight-card {{
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 22px;
+      overflow: hidden;
+      --mx: 50%;
+      --my: 50%;
     }}
+    .spotlight-card::before {{
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(380px circle at var(--mx) var(--my), rgba(20, 184, 166, 0.14), transparent 65%);
+      opacity: 0;
+      transition: opacity 220ms ease;
+      pointer-events: none;
+    }}
+    .spotlight-card:hover::before {{ opacity: 1; }}
+    .spotlight-card > * {{ position: relative; z-index: 1; }}
+
     .panel-title {{
-      font-size: 12px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase;
-      letter-spacing: 0.07em; color: var(--ink-muted); margin: 0 0 14px;
+      font-size: 11.5px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--accent); margin: 0 0 16px;
     }}
-    .field {{ margin-bottom: 14px; }}
+    .field {{ margin-bottom: 15px; }}
     .field:last-child {{ margin-bottom: 0; }}
     .field-head {{
       display: flex; justify-content: space-between; align-items: baseline;
@@ -235,9 +351,8 @@ def dashboard():
       width: 100%; accent-color: var(--accent); cursor: pointer; touch-action: manipulation;
     }}
     select {{
-      width: 100%; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
-      background: var(--surface); color: var(--ink); font-size: 13.5px;
-      font-family: inherit; cursor: pointer;
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line);
+      background: #0a1014; color: var(--ink); font-size: 13.5px; font-family: inherit; cursor: pointer;
     }}
 
     .kpi-grid {{
@@ -245,13 +360,13 @@ def dashboard():
     }}
     @media (max-width: 600px) {{ .kpi-grid {{ grid-template-columns: 1fr; }} }}
     .kpi-card {{
-      background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px;
-      min-width: 0;
+      background: rgba(7, 11, 14, 0.72); border: 1px solid var(--line);
+      border-radius: 8px; padding: 14px 16px; min-width: 0;
     }}
     .kpi-label {{ font-size: 12px; color: var(--ink-muted); margin-bottom: 4px; }}
     .kpi-num {{
-      font-size: 28px; font-weight: 600; letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums; line-height: 1.15;
+      font-size: 30px; font-weight: 700; letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--ink);
     }}
     .kpi-sub {{
       font-size: 12px; color: var(--ink-muted); margin-top: 4px;
@@ -259,14 +374,14 @@ def dashboard():
     }}
     .advisory {{
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      padding: 12px 14px; border-radius: 6px; border: 1px solid var(--line);
-      background: var(--accent-soft); font-size: 13.5px; margin-bottom: 18px;
+      padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(20, 184, 166, 0.35);
+      background: var(--accent-glow); font-size: 13.5px; margin-bottom: 18px;
     }}
-    .advisory.surge {{ background: var(--amber-soft); border-color: #f59e0b; }}
-    .advisory strong {{ font-weight: 600; }}
+    .advisory.surge {{ background: var(--amber-glow); border-color: rgba(245, 158, 11, 0.45); }}
 
     .chart-box {{
-      border: 1px solid var(--line); border-radius: 6px; padding: 14px 14px 10px; background: #fcfbf9;
+      border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 10px;
+      background: rgba(7, 11, 14, 0.65);
     }}
     .chart-head {{
       display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px;
@@ -277,177 +392,315 @@ def dashboard():
     .dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }}
     svg {{ width: 100%; height: auto; display: block; }}
 
-    .tables-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }}
-    @media (max-width: 920px) {{ .tables-grid {{ grid-template-columns: 1fr; }} }}
+    .tables-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 22px; }}
+    @media (max-width: 940px) {{ .tables-grid {{ grid-template-columns: 1fr; }} }}
     table {{ width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }}
-    th, td {{ padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }}
-    th {{ font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); font-weight: 600; }}
+    th, td {{ padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }}
+    th {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600; }}
     th.num, td.num {{ text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }}
     tbody tr:last-child td {{ border-bottom: none; }}
 
     @media (prefers-reduced-motion: reduce) {{
-      .preset-btn {{ transition: none; }}
+      .pulse-dot {{ animation: none; }}
+      .preset-btn, .btn-primary {{ transition: none; }}
     }}
   </style>
 </head>
 <body>
   <a class="skip-link" href="#simulator">Skip to simulator</a>
-  <div class="page">
-    <header>
+
+  <section class="hero">
+    <div id="vanta-bg" aria-hidden="true"></div>
+    <div class="hero-scrim" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="eyebrow" translate="no"><span class="pulse-dot"></span>CSE 2793 · MLW 1 · Project 6</div>
+      <h1 id="hero-h1">SmartRide Demand Intelligence</h1>
+      <p class="hero-sub">
+        Dual-component <span translate="no">XGBoost</span> (<span translate="no">casual + registered</span>),
+        causal short-term operational lags, and 80% quantile prediction intervals built on 17,379 hourly Capital Bikeshare records.
+      </p>
+
+      <div class="hero-metrics">
+        <div class="hero-stat spotlight-card">
+          <div class="hero-stat-val" data-count="0.9474" data-decimals="4">0.9474</div>
+          <div class="hero-stat-lbl">Regime B Test R² (Causal Lags)</div>
+        </div>
+        <div class="hero-stat spotlight-card">
+          <div class="hero-stat-val" data-count="31.10" data-decimals="2">31.10</div>
+          <div class="hero-stat-lbl">Regime B Test MAE (bikes/hr)</div>
+        </div>
+        <div class="hero-stat spotlight-card">
+          <div class="hero-stat-val" data-count="2.55" data-decimals="2" data-suffix=" ms">2.55 ms</div>
+          <div class="hero-stat-lbl">XGBoost Latency / 1k rows</div>
+        </div>
+        <div class="hero-stat spotlight-card">
+          <div class="hero-stat-val" data-count="261.5" data-decimals="1" data-suffix=" KB">261.5 KB</div>
+          <div class="hero-stat-lbl">Model Size (82× smaller than RF)</div>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <a href="#simulator" class="btn-primary magnetic" onclick="scrollToSim(event)">Launch Live Simulator ↓</a>
+      </div>
+    </div>
+  </section>
+
+  <main id="simulator" class="section">
+    <div class="sec-head">
       <div>
-        <div class="eyebrow" translate="no">CSE 2793 · MLW 1 · Project 6 · Capital Bikeshare</div>
-        <h1>SmartRide Hourly Demand Simulator</h1>
-        <p class="subtitle">
-          Decomposed <span translate="no">XGBoost</span> (<span translate="no">casual + registered</span>) with 80% quantile prediction intervals.
-          Adjust conditions to inspect hourly demand and daily curves.
-        </p>
+        <div class="panel-title" style="margin-bottom:6px;">Interactive Inference Engine</div>
+        <h2 class="sec-title">Simulate Any Hour &amp; Weather Regime</h2>
       </div>
       <div class="presets" aria-label="Scenario presets">
-        <button type="button" class="preset-btn" onclick="applyPreset(8, 3, 1, 1, 24, 55, 10)">8:00 Weekday Rush</button>
-        <button type="button" class="preset-btn" onclick="applyPreset(14, 3, 0, 1, 28, 48, 12)">14:00 Weekend Leisure</button>
-        <button type="button" class="preset-btn" onclick="applyPreset(17, 4, 1, 3, 14, 86, 22)">17:00 Rainy Commute</button>
-        <button type="button" class="preset-btn" onclick="applyPreset(2, 1, 1, 2, 6, 78, 14)">02:00 Winter Night</button>
+        <button type="button" class="preset-btn magnetic" onclick="applyPreset(8, 3, 1, 1, 24, 55, 10)">8:00 Weekday Rush</button>
+        <button type="button" class="preset-btn magnetic" onclick="applyPreset(14, 3, 0, 1, 28, 48, 12)">14:00 Weekend Leisure</button>
+        <button type="button" class="preset-btn magnetic" onclick="applyPreset(17, 4, 1, 3, 14, 86, 22)">17:00 Rainy Commute</button>
+        <button type="button" class="preset-btn magnetic" onclick="applyPreset(2, 1, 1, 2, 6, 78, 14)">02:00 Winter Night</button>
       </div>
-    </header>
+    </div>
 
-    <main id="simulator">
-      <div class="workspace">
-        <section class="panel" aria-label="Scenario Controls">
-          <h2 class="panel-title">Input Conditions</h2>
+    <div class="workspace">
+      <section class="spotlight-card reveal" aria-label="Scenario Controls">
+        <h3 class="panel-title">Input Conditions</h3>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="hr">Hour of Day</label>
-              <span class="val-readout" id="hr_v">08:00</span>
+        <div class="field">
+          <div class="field-head">
+            <label for="hr">Hour of Day</label>
+            <span class="val-readout" id="hr_v">08:00</span>
+          </div>
+          <input type="range" id="hr" name="hr" min="0" max="23" value="8" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="season">Season</label></div>
+          <select id="season" name="season" onchange="onInputChange(true)">
+            <option value="1">Winter</option>
+            <option value="2">Spring</option>
+            <option value="3" selected>Summer</option>
+            <option value="4">Fall</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="workingday">Day Type</label></div>
+          <select id="workingday" name="workingday" onchange="onInputChange(true)">
+            <option value="1" selected>Working Day (Commute Profile)</option>
+            <option value="0">Weekend / Holiday (Leisure Profile)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="weathersit">Weather Situation</label></div>
+          <select id="weathersit" name="weathersit" onchange="onInputChange(true)">
+            <option value="1" selected>1 — Clear / Few Clouds</option>
+            <option value="2">2 — Mist / Cloudy</option>
+            <option value="3">3 — Light Rain / Snow</option>
+            <option value="4">4 — Heavy Rain / Fog</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="temp_c">Ambient Temperature</label>
+            <span class="val-readout" id="temp_v">25°C</span>
+          </div>
+          <input type="range" id="temp_c" name="temp_c" min="0" max="40" value="25" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="hum_pct">Relative Humidity</label>
+            <span class="val-readout" id="hum_v">55%</span>
+          </div>
+          <input type="range" id="hum_pct" name="hum_pct" min="10" max="100" value="55" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="wind_kmh">Wind Speed</label>
+            <span class="val-readout" id="wind_v">12 km/h</span>
+          </div>
+          <input type="range" id="wind_kmh" name="wind_kmh" min="0" max="50" value="12" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+        </div>
+      </section>
+
+      <section class="spotlight-card reveal" aria-label="Forecast Output" aria-live="polite">
+        <h3 class="panel-title">Predicted Demand &amp; 24-Hour Curve</h3>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Hourly Demand</div>
+            <div class="kpi-num" id="total">—</div>
+            <div class="kpi-sub" id="interval">80% Interval: —</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Registered Commuters</div>
+            <div class="kpi-num" id="registered">—</div>
+            <div class="kpi-sub" id="reg_share">—</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Casual Riders</div>
+            <div class="kpi-num" id="casual">—</div>
+            <div class="kpi-sub" id="cas_share">—</div>
+          </div>
+        </div>
+
+        <div class="advisory" id="advisory-box">
+          <span id="advisory">Loading forecast…</span>
+          <span class="val-readout" id="active-hour-tag">Hour 08:00</span>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-head">
+            <span class="chart-title">24-Hour Conditional Demand Profile</span>
+            <div class="legend">
+              <span><span class="dot" style="background:#14b8a6;"></span>Predicted <span translate="no">cnt</span></span>
+              <span><span class="dot" style="background:rgba(20,184,166,0.35);"></span>80% Interval (<span translate="no">P10–P90</span>)</span>
+              <span><span class="dot" style="background:#f59e0b;"></span>Selected Hour</span>
             </div>
-            <input type="range" id="hr" name="hr" min="0" max="23" value="8" oninput="onInputChange(false)" onchange="onInputChange(true)" />
           </div>
+          <svg id="day-svg" viewBox="0 0 700 220" role="img" aria-label="24-hour predicted bike rental demand curve"></svg>
+        </div>
+      </section>
+    </div>
 
-          <div class="field">
-            <div class="field-head"><label for="season">Season</label></div>
-            <select id="season" name="season" onchange="onInputChange(true)">
-              <option value="1">Winter</option>
-              <option value="2">Spring</option>
-              <option value="3" selected>Summer</option>
-              <option value="4">Fall</option>
-            </select>
-          </div>
+    <div class="tables-grid">
+      <section class="spotlight-card reveal">
+        <h3 class="panel-title">Strategy &amp; Regime Progression (Held-Out Test)</h3>
+        <table>
+          <thead>
+            <tr><th>Strategy</th><th class="num">MAE</th><th class="num">MSE</th><th class="num">RMSE</th><th class="num">R²</th></tr>
+          </thead>
+          <tbody>{comp_rows_html}</tbody>
+        </table>
+      </section>
 
-          <div class="field">
-            <div class="field-head"><label for="workingday">Day Type</label></div>
-            <select id="workingday" name="workingday" onchange="onInputChange(true)">
-              <option value="1" selected>Working Day (Commute Profile)</option>
-              <option value="0">Weekend / Holiday (Leisure Profile)</option>
-            </select>
-          </div>
+      <section class="spotlight-card reveal">
+        <h3 class="panel-title">Top Models — Accuracy vs. Compute Efficiency</h3>
+        <table>
+          <thead>
+            <tr><th>Model</th><th class="num">MAE</th><th class="num">R²</th><th class="num">Latency</th><th class="num">Size</th></tr>
+          </thead>
+          <tbody>{eff_rows_html}</tbody>
+        </table>
+      </section>
+    </div>
+  </main>
 
-          <div class="field">
-            <div class="field-head"><label for="weathersit">Weather Situation</label></div>
-            <select id="weathersit" name="weathersit" onchange="onInputChange(true)">
-              <option value="1" selected>1 — Clear / Few Clouds</option>
-              <option value="2">2 — Mist / Cloudy</option>
-              <option value="3">3 — Light Rain / Snow</option>
-              <option value="4">4 — Heavy Rain / Fog</option>
-            </select>
-          </div>
-
-          <div class="field">
-            <div class="field-head">
-              <label for="temp_c">Ambient Temperature</label>
-              <span class="val-readout" id="temp_v">25°C</span>
-            </div>
-            <input type="range" id="temp_c" name="temp_c" min="0" max="40" value="25" oninput="onInputChange(false)" onchange="onInputChange(true)" />
-          </div>
-
-          <div class="field">
-            <div class="field-head">
-              <label for="hum_pct">Relative Humidity</label>
-              <span class="val-readout" id="hum_v">55%</span>
-            </div>
-            <input type="range" id="hum_pct" name="hum_pct" min="10" max="100" value="55" oninput="onInputChange(false)" onchange="onInputChange(true)" />
-          </div>
-
-          <div class="field">
-            <div class="field-head">
-              <label for="wind_kmh">Wind Speed</label>
-              <span class="val-readout" id="wind_v">12 km/h</span>
-            </div>
-            <input type="range" id="wind_kmh" name="wind_kmh" min="0" max="50" value="12" oninput="onInputChange(false)" onchange="onInputChange(true)" />
-          </div>
-        </section>
-
-        <section class="panel" aria-label="Forecast Output" aria-live="polite">
-          <h2 class="panel-title">Predicted Demand &amp; 24-Hour Curve</h2>
-
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">Total Hourly Demand</div>
-              <div class="kpi-num" id="total">—</div>
-              <div class="kpi-sub" id="interval">80% Interval: —</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Registered Commuters</div>
-              <div class="kpi-num" id="registered">—</div>
-              <div class="kpi-sub" id="reg_share">—</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Casual Riders</div>
-              <div class="kpi-num" id="casual">—</div>
-              <div class="kpi-sub" id="cas_share">—</div>
-            </div>
-          </div>
-
-          <div class="advisory" id="advisory-box">
-            <span id="advisory">Loading forecast…</span>
-            <span class="val-readout" id="active-hour-tag">Hour 08:00</span>
-          </div>
-
-          <div class="chart-box">
-            <div class="chart-head">
-              <span class="chart-title">24-Hour Conditional Demand Profile</span>
-              <div class="legend">
-                <span><span class="dot" style="background:#0f766e;"></span>Predicted <span translate="no">cnt</span></span>
-                <span><span class="dot" style="background:#99d5cf;"></span>80% Interval (<span translate="no">P10–P90</span>)</span>
-                <span><span class="dot" style="background:#b45309;"></span>Selected Hour</span>
-              </div>
-            </div>
-            <svg id="day-svg" viewBox="0 0 700 220" role="img" aria-label="24-hour predicted bike rental demand curve"></svg>
-          </div>
-        </section>
-      </div>
-
-      <div class="tables-grid">
-        <section class="panel">
-          <h2 class="panel-title">Strategy &amp; Regime Progression (Held-Out Test)</h2>
-          <table>
-            <thead>
-              <tr><th>Strategy</th><th class="num">MAE</th><th class="num">MSE</th><th class="num">RMSE</th><th class="num">R²</th></tr>
-            </thead>
-            <tbody>{comp_rows_html}</tbody>
-          </table>
-        </section>
-
-        <section class="panel">
-          <h2 class="panel-title">Top Models — Accuracy vs. Compute Efficiency</h2>
-          <table>
-            <thead>
-              <tr><th>Model</th><th class="num">MAE</th><th class="num">R²</th><th class="num">Latency</th><th class="num">Size</th></tr>
-            </thead>
-            <tbody>{eff_rows_html}</tbody>
-          </table>
-        </section>
-      </div>
-    </main>
-  </div>
+  <!-- Animation & WebGL Libraries (graceful fallback if offline) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
 
 <script>
+const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lenisInstance = null;
 let cachedCurve = null;
+let currentTotals = {{ total: 0, reg: 0, cas: 0 }};
 
+// 1. Lenis smooth scroll
+if (!prefersReduced && window.Lenis) {{
+  lenisInstance = new Lenis({{ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) }});
+  if (window.gsap && window.ScrollTrigger) {{
+    lenisInstance.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(time => lenisInstance.raf(time * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }} else {{
+    function raf(time) {{ lenisInstance.raf(time); requestAnimationFrame(raf); }}
+    requestAnimationFrame(raf);
+  }}
+}}
+
+function scrollToSim(e) {{
+  e.preventDefault();
+  if (lenisInstance) lenisInstance.scrollTo('#simulator', {{ offset: -12 }});
+  else document.getElementById('simulator').scrollIntoView({{ behavior: 'smooth' }});
+}}
+
+// 2. Vanta.js WebGL NET background in hero
+if (!prefersReduced && window.VANTA && window.VANTA.NET) {{
+  VANTA.NET({{
+    el: '#vanta-bg',
+    mouseControls: true,
+    touchControls: true,
+    gyroControls: false,
+    minHeight: 200.0,
+    minWidth: 200.0,
+    scale: 1.0,
+    scaleMobile: 1.0,
+    color: 0x14b8a6,
+    backgroundColor: 0x070b0e,
+    points: 11.0,
+    maxDistance: 21.0,
+    spacing: 17.0,
+    showDots: true
+  }});
+}}
+
+// 3. ReactBits-inspired SpotlightCards + MagneticButtons
+document.querySelectorAll('.spotlight-card').forEach(card => {{
+  card.addEventListener('mousemove', e => {{
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  }});
+}});
+
+if (!prefersReduced) {{
+  document.querySelectorAll('.magnetic').forEach(btn => {{
+    btn.addEventListener('mousemove', e => {{
+      const r = btn.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
+      const dy = (e.clientY - (r.top + r.height / 2)) * 0.22;
+      btn.style.transform = `translate(${{dx.toFixed(1)}}px, ${{dy.toFixed(1)}}px)`;
+    }});
+    btn.addEventListener('mouseleave', () => {{ btn.style.transform = ''; }});
+  }});
+}}
+
+// 4. GSAP Hero SplitText & ScrollTrigger Reveals
+if (!prefersReduced && window.gsap) {{
+  gsap.registerPlugin(ScrollTrigger);
+  const h1 = document.getElementById('hero-h1');
+  const words = h1.textContent.trim().split(/\\s+/);
+  h1.innerHTML = words.map(w => `<span class="split-word"><span class="split-inner">${{w}}</span></span>`).join(' ');
+
+  gsap.from('.split-inner', {{
+    yPercent: 115, opacity: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out', clearProps: 'transform'
+  }});
+  gsap.from('.hero-sub, .cta-row', {{
+    y: 18, opacity: 0, duration: 0.75, delay: 0.25, stagger: 0.1, ease: 'power2.out', clearProps: 'transform'
+  }});
+  gsap.from('.hero-stat', {{
+    y: 20, opacity: 0, duration: 0.7, delay: 0.35, stagger: 0.07, ease: 'power2.out', clearProps: 'transform'
+  }});
+
+  document.querySelectorAll('.hero-stat-val[data-count]').forEach(el => {{
+    const target = parseFloat(el.dataset.count);
+    const dec = parseInt(el.dataset.decimals || '0', 10);
+    const suffix = el.dataset.suffix || '';
+    const obj = {{ val: 0 }};
+    gsap.to(obj, {{
+      val: target, duration: 1.35, delay: 0.4, ease: 'power2.out',
+      onUpdate: () => {{ el.textContent = obj.val.toFixed(dec) + suffix; }}
+    }});
+  }});
+
+  gsap.utils.toArray('.reveal').forEach(card => {{
+    gsap.from(card, {{
+      y: 28, opacity: 0, duration: 0.7, ease: 'power2.out', clearProps: 'transform',
+      scrollTrigger: {{ trigger: card, start: 'top 88%', once: true }}
+    }});
+  }});
+}}
+
+// 5. Simulator & Kinetic KPI Rollup
 function readState() {{
   return {{
     season: +document.getElementById('season').value,
-    yr: 1,
-    mnth: 9,
+    yr: 1, mnth: 9,
     hr: +document.getElementById('hr').value,
     holiday: 0,
     weekday: +document.getElementById('workingday').value ? 2 : 6,
@@ -473,7 +726,20 @@ function syncReadouts(s) {{
   history.replaceState(null, '', '?' + params.toString());
 }}
 
-function renderSvg(curve, activeHr) {{
+function animateKpi(elId, fromVal, toVal, suffix) {{
+  const el = document.getElementById(elId);
+  if (prefersReduced || !window.gsap) {{
+    el.textContent = toVal.toFixed(1) + (suffix || '');
+    return;
+  }}
+  const obj = {{ val: fromVal }};
+  gsap.to(obj, {{
+    val: toVal, duration: 0.45, ease: 'power2.out',
+    onUpdate: () => {{ el.textContent = obj.val.toFixed(1) + (suffix || ''); }}
+  }});
+}}
+
+function renderSvg(curve, activeHr, animateDraw) {{
   const svg = document.getElementById('day-svg');
   const W = 700, H = 220, padL = 42, padR = 14, padT = 16, padB = 28;
   const maxY = Math.max(100, ...curve.p90) * 1.08;
@@ -484,12 +750,12 @@ function renderSvg(curve, activeHr) {{
   for (let i = 0; i <= 4; i++) {{
     const val = Math.round((maxY / 4) * i);
     const y = yOf(val);
-    grid += `<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#e6e1d6" stroke-width="1" />`;
-    grid += `<text x="${{padL - 6}}" y="${{y + 4}}" text-anchor="end" font-size="10" fill="#6b7280" font-family="JetBrains Mono, monospace">${{val}}</text>`;
+    grid += `<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="rgba(255,255,255,0.08)" stroke-width="1" />`;
+    grid += `<text x="${{padL - 6}}" y="${{y + 4}}" text-anchor="end" font-size="10" fill="#94a3b8" font-family="JetBrains Mono, monospace">${{val}}</text>`;
   }}
   for (let h = 0; h < 24; h += 3) {{
     const x = xOf(h);
-    grid += `<text x="${{x}}" y="${{H - 8}}" text-anchor="middle" font-size="10" fill="#6b7280" font-family="JetBrains Mono, monospace">${{String(h).padStart(2,'0')}}</text>`;
+    grid += `<text x="${{x}}" y="${{H - 8}}" text-anchor="middle" font-size="10" fill="#94a3b8" font-family="JetBrains Mono, monospace">${{String(h).padStart(2,'0')}}</text>`;
   }}
 
   const upperPts = curve.hours.map((h, i) => `${{xOf(h).toFixed(1)}},${{yOf(curve.p90[i]).toFixed(1)}}`);
@@ -497,18 +763,26 @@ function renderSvg(curve, activeHr) {{
     const i = 23 - idx;
     return `${{xOf(h).toFixed(1)}},${{yOf(curve.p10[i]).toFixed(1)}}`;
   }});
-  const band = `<polygon points="${{upperPts.concat(lowerPts).join(' ')}}" fill="#99d5cf" fill-opacity="0.45" />`;
+  const band = `<polygon points="${{upperPts.concat(lowerPts).join(' ')}}" fill="rgba(20, 184, 166, 0.20)" />`;
 
   const linePts = curve.hours.map((h, i) => `${{xOf(h).toFixed(1)}},${{yOf(curve.total[i]).toFixed(1)}}`).join(' ');
-  const line = `<polyline fill="none" stroke="#0f766e" stroke-width="2.4" points="${{linePts}}" />`;
+  const line = `<polyline id="curve-line" fill="none" stroke="#14b8a6" stroke-width="2.6" points="${{linePts}}" />`;
 
   const ax = xOf(activeHr), ay = yOf(curve.total[activeHr]);
   const marker = `
-    <line x1="${{ax}}" y1="${{padT}}" x2="${{ax}}" y2="${{H - padB}}" stroke="#b45309" stroke-dasharray="3,3" stroke-width="1.3" />
-    <circle cx="${{ax}}" cy="${{ay}}" r="5" fill="#b45309" stroke="#ffffff" stroke-width="2" />
+    <line x1="${{ax}}" y1="${{padT}}" x2="${{ax}}" y2="${{H - padB}}" stroke="#f59e0b" stroke-dasharray="3,3" stroke-width="1.4" />
+    <circle cx="${{ax}}" cy="${{ay}}" r="5.5" fill="#f59e0b" stroke="#070b0e" stroke-width="2" />
   `;
 
   svg.innerHTML = grid + band + line + marker;
+
+  if (animateDraw && !prefersReduced && window.gsap) {{
+    const poly = document.getElementById('curve-line');
+    if (poly && poly.getTotalLength) {{
+      const len = poly.getTotalLength();
+      gsap.fromTo(poly, {{ strokeDasharray: len, strokeDashoffset: len }}, {{ strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' }});
+    }}
+  }}
 }}
 
 async function onInputChange(refreshCurve) {{
@@ -520,11 +794,12 @@ async function onInputChange(refreshCurve) {{
   }});
   const d = await pRes.json();
 
-  document.getElementById('total').textContent = d.total + ' /hr';
-  document.getElementById('interval').textContent = `80% Interval: [${{d.p10}}, ${{d.p90}}]`;
-  document.getElementById('registered').textContent = d.registered;
-  document.getElementById('casual').textContent = d.casual;
+  animateKpi('total', currentTotals.total, d.total, ' /hr');
+  animateKpi('registered', currentTotals.reg, d.registered, '');
+  animateKpi('casual', currentTotals.cas, d.casual, '');
+  currentTotals = {{ total: d.total, reg: d.registered, cas: d.casual }};
 
+  document.getElementById('interval').textContent = `80% Interval: [${{d.p10}}, ${{d.p90}}]`;
   const sum = Math.max(0.1, d.total);
   document.getElementById('reg_share').textContent = Math.round((d.registered / sum) * 100) + '% of hourly volume';
   document.getElementById('cas_share').textContent = Math.round((d.casual / sum) * 100) + '% of hourly volume';
@@ -533,13 +808,15 @@ async function onInputChange(refreshCurve) {{
   advBox.className = 'advisory' + (d.status_level === 'surge' ? ' surge' : '');
   document.getElementById('advisory').textContent = d.advisory;
 
+  let shouldDraw = false;
   if (refreshCurve || !cachedCurve) {{
     const cRes = await fetch('/api/day_curve', {{
       method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(s)
     }});
     cachedCurve = await cRes.json();
+    shouldDraw = true;
   }}
-  renderSvg(cachedCurve, s.hr);
+  renderSvg(cachedCurve, s.hr, shouldDraw);
 }}
 
 function applyPreset(hr, season, wd, ws, temp, hum, wind) {{
