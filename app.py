@@ -251,12 +251,26 @@ def dashboard():
       font-family: 'Instrument Serif', serif; font-size: 22px; letter-spacing: 0.01em;
       color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px;
     }}
-    .nav-links {{ display: flex; gap: 20px; flex-wrap: wrap; }}
-    .nav-links a {{
-      color: var(--ink-muted); text-decoration: none; font-size: 13px; font-weight: 500;
-      transition: color 150ms ease;
+    .nav-right {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }}
+    .pill-nav {{
+      position: relative; display: inline-flex; align-items: center; gap: 2px;
+      padding: 4px; border-radius: 999px;
+      background: rgba(24, 20, 18, 0.92); border: 1px solid var(--line);
     }}
-    .nav-links a:hover {{ color: var(--gold); }}
+    .pill-bg {{
+      position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); width: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--copper), var(--gold));
+      pointer-events: none; z-index: 0;
+      box-shadow: 0 2px 12px rgba(224, 122, 95, 0.28);
+    }}
+    .pill-link {{
+      position: relative; z-index: 1;
+      color: var(--ink-muted); text-decoration: none; font-size: 12.5px; font-weight: 600;
+      padding: 6px 14px; border-radius: 999px; white-space: nowrap;
+      transition: color 180ms ease;
+    }}
+    .pill-link:hover, .pill-link.is-active {{ color: #120b09; }}
 
     /* HERO WITH VANTA.JS WARM COPPER NET */
     .hero {{
@@ -542,11 +556,14 @@ def dashboard():
   <nav class="topbar" aria-label="Primary navigation">
     <div class="topbar-inner">
       <a href="#" class="brand"><span class="pulse-dot"></span>SmartRide</a>
-      <div class="nav-links">
-        <a href="#simulator" onclick="scrollToId(event, '#simulator')">Live Simulator</a>
-        <a href="#benchmarks" onclick="scrollToId(event, '#benchmarks')">Benchmarks &amp; XAI</a>
-        <a href="#diagnostics" onclick="scrollToId(event, '#diagnostics')">Diagnostic Figures</a>
-        <a href="#team" onclick="scrollToId(event, '#team')">Team</a>
+      <div class="nav-right">
+        <div class="pill-nav" id="pill-nav">
+          <div class="pill-bg" id="pill-bg" aria-hidden="true"></div>
+          <a href="#simulator" class="pill-link is-active" data-sec="#simulator" onclick="scrollToId(event, '#simulator')">Live Simulator</a>
+          <a href="#benchmarks" class="pill-link" data-sec="#benchmarks" onclick="scrollToId(event, '#benchmarks')">Benchmarks &amp; XAI</a>
+          <a href="#diagnostics" class="pill-link" data-sec="#diagnostics" onclick="scrollToId(event, '#diagnostics')">Diagnostic Figures</a>
+          <a href="#team" class="pill-link" data-sec="#team" onclick="scrollToId(event, '#team')">Team</a>
+        </div>
         <button type="button" id="bike-toggle" class="nav-toggle" onclick="toggleBike()">Bike: On</button>
       </div>
     </div>
@@ -917,6 +934,53 @@ function scrollToId(e, sel) {{
   if (lenisInstance) lenisInstance.scrollTo(sel, {{ offset: -70 }});
   else document.querySelector(sel).scrollIntoView({{ behavior: 'smooth' }});
 }}
+
+// ReactBits PillNav Sliding Indicator + ScrollSpy
+(function initPillNav() {{
+  const nav = document.getElementById('pill-nav');
+  const bg = document.getElementById('pill-bg');
+  const links = Array.from(document.querySelectorAll('.pill-link'));
+  if (!nav || !bg || !links.length) return;
+
+  let activeLink = links[0];
+
+  function movePill(target, immediate) {{
+    const navRect = nav.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    const x = r.left - navRect.left - 4;
+    const w = r.width;
+    links.forEach(l => l.classList.toggle('is-active', l === target));
+    if (immediate || prefersReduced || !window.gsap) {{
+      bg.style.transform = `translateX(${{x}}px)`;
+      bg.style.width = `${{w}}px`;
+    }} else {{
+      gsap.to(bg, {{ x, width: w, duration: 0.36, ease: 'power3.out', overwrite: 'auto' }});
+    }}
+  }}
+
+  links.forEach(link => {{
+    link.addEventListener('mouseenter', () => movePill(link, false));
+    link.addEventListener('click', () => {{ activeLink = link; movePill(link, false); }});
+  }});
+  nav.addEventListener('mouseleave', () => movePill(activeLink, false));
+  window.addEventListener('resize', () => movePill(activeLink, true));
+  requestAnimationFrame(() => movePill(activeLink, true));
+
+  // Sync active pill on scroll
+  const secIds = ['#simulator', '#benchmarks', '#diagnostics', '#team'];
+  window.addEventListener('scroll', () => {{
+    const scrollPos = window.scrollY + 140;
+    let current = links[0];
+    secIds.forEach((id, idx) => {{
+      const el = document.querySelector(id);
+      if (el && el.offsetTop <= scrollPos) current = links[idx];
+    }});
+    if (current !== activeLink) {{
+      activeLink = current;
+      if (!nav.matches(':hover')) movePill(activeLink, false);
+    }}
+  }}, {{ passive: true }});
+}})();
 
 // 2. Vanta.js WebGL NET in Warm Copper/Gold
 if (!prefersReduced && window.VANTA && window.VANTA.NET) {{
