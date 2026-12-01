@@ -1,0 +1,5 @@
+hr,time_period,cat__time_period_afternoon,cat__time_period_evening,cat__time_period_morning,cat__time_period_night
+0,night,0,0,0,1
+8,morning,0,0,1,0
+13,afternoon,1,0,0,0
+18,evening,0,1,0,0

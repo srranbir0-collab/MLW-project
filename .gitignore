@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+.env.*
+*.secret
+*.key
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

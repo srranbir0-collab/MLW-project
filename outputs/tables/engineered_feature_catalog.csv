@@ -1,0 +1,6 @@
+Feature Family,Predictors,Count,Method
+Calendar (Raw),"season, yr, mnth, hr, holiday, weekday, workingday",7,Source fields
+Weather (Raw),"weathersit, temp, atemp, hum, windspeed",5,Source fields
+Cyclical Time,"hr_sin, hr_cos, weekday_sin, weekday_cos, mnth_sin, mnth_cos",6,Periodic sin/cos mapping
+Behavioral,"is_weekend, is_rush_hour, time_period",3,Commute & day-part domain rules
+Weather Interactions,"temp_hum_interaction, temp_wind_interaction, temp_feel_gap",3,Nonlinear weather products & thermal gap

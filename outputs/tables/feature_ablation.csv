@@ -1,0 +1,5 @@
+Feature Variant,CV Mean MAE,CV Mean RMSE,CV Mean R2
+Raw Features Only (12 cols),48.9754,71.7916,0.7852
+Engineered + SelectKBest(k=12),71.0279,102.9025,0.5993
+Engineered + SelectKBest(k=18),66.6918,96.3497,0.6296
+Full Engineered Feature Set,47.4056,70.8495,0.786

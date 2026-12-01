@@ -1,0 +1,24 @@
+{
+  "decision_tree_grid": {
+    "best_cv_mae": 57.9157,
+    "best_params": {
+      "max_depth": 12,
+      "min_samples_leaf": 4
+    },
+    "candidates_evaluated": 12,
+    "duration_sec": 6.6
+  },
+  "xgboost_random_search": {
+    "best_cv_mae": 47.0627,
+    "best_params": {
+      "subsample": 0.8,
+      "reg_lambda": 1.0,
+      "n_estimators": 200,
+      "max_depth": 5,
+      "learning_rate": 0.1,
+      "colsample_bytree": 0.9
+    },
+    "candidates_evaluated": 12,
+    "duration_sec": 10.98
+  }
+}

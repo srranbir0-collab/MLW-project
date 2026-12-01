@@ -1,0 +1,18 @@
+Attribute,Pandas Dtype,Feature Group,Unique Values,Description
+instant,int64,Identifier,17379,Record index
+dteday,str,Temporal,731,Observation calendar date (YYYY-MM-DD)
+season,int64,Calendar (Categorical),4,"1: Winter, 2: Spring, 3: Summer, 4: Fall"
+yr,int64,Calendar (Binary),2,"Year indicator (0: 2011, 1: 2012)"
+mnth,int64,Calendar (Ordinal),12,Month of year (1-12)
+hr,int64,Calendar (Ordinal),24,Hour of day (0-23)
+holiday,int64,Calendar (Binary),2,"Public holiday indicator (0: No, 1: Yes)"
+weekday,int64,Calendar (Ordinal),7,Day of week (0: Sunday .. 6: Saturday)
+workingday,int64,Calendar (Binary),2,Working day indicator (1: neither weekend nor holiday)
+weathersit,int64,Weather (Categorical),4,"1: Clear, 2: Mist/Cloudy, 3: Light Snow/Rain, 4: Heavy Rain"
+temp,float64,Weather (Continuous),50,Normalized ambient temperature (divided by 41 C)
+atemp,float64,Weather (Continuous),65,Normalized apparent temperature (divided by 50 C)
+hum,float64,Weather (Continuous),89,Normalized relative humidity (divided by 100)
+windspeed,float64,Weather (Continuous),30,Normalized wind speed (divided by 67)
+casual,int64,Target Component (Leakage),322,Count of non-registered user rentals (excluded)
+registered,int64,Target Component (Leakage),776,Count of registered user rentals (excluded)
+cnt,int64,Target (Integer Count),869,Total hourly bicycle rentals (casual + registered)
