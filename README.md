@@ -12,7 +12,7 @@
 | Member | Ownership | Code Modules | Report Chapters |
 | :--- | :--- | :--- | :--- |
 | **Swattik Bhattacharjee** | Problem Formulation, Data Audit & EDA | `src/eda.py` | Ch. 1 (Intro), Ch. 4 (Dataset & EDA), References |
-| **Priti Pragya Pradhan** | Leakage-Safe Splitting, Preprocessing & Feature Engineering | `src/features.py`, `src/preprocessing.py` | Ch. 3 (Problem Formulation & Architecture), Ch. 5 (Preprocessing & Feature Engineering) |
+| **Priti Pragyan Pradhan** | Leakage-Safe Splitting, Preprocessing & Feature Engineering | `src/features.py`, `src/preprocessing.py` | Ch. 3 (Problem Formulation & Architecture), Ch. 5 (Preprocessing & Feature Engineering) |
 | **Pratyush Biswal** | Baselines, Advanced Models & Hyperparameter Tuning | `src/models.py`, `src/tuning.py` | Ch. 2 (Literature Survey), Ch. 6 (Model Development & Implementation) |
 | **Soumya Jyoti Ranbir** | Evaluation Metrics, Ablation, Interpretability & Packaging | `src/evaluation.py`, `run_all.py`, `predict.py` | Ch. 7 (Results & Discussion), Ch. 8 (Conclusion), Appendices A & B |
 
