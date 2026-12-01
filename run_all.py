@@ -6,6 +6,8 @@ Runs the complete pipeline end-to-end:
   2. Leakage-safe preprocessing & feature engineering (Member 2)
   3. 5-fold TimeSeriesSplit CV & hyperparameter tuning (Member 3)
   4. Held-out test evaluation (MAE, MSE, RMSE, R^2), ablation, & diagnostics (Member 4)
+  5. Advanced differentiators: Decomposed casual+registered, Regime B causal lags,
+     Efficiency Pareto benchmark, and 80% Quantile Prediction Intervals.
 
 All console output is tee-logged to outputs/execution_log.txt for Appendix B.
 """
@@ -19,6 +21,11 @@ from datetime import datetime
 
 os.environ.setdefault("MPLBACKEND", "Agg")
 
+from src.advanced_modeling import (
+    run_decomposition_and_regime_experiments,
+    run_efficiency_benchmark,
+    run_uncertainty_quantification,
+)
 from src.config import DATA_PATH, LOG_PATH, OUTPUTS_DIR, TABLES_DIR
 from src.eda import run_eda
 from src.evaluation import (
@@ -62,13 +69,13 @@ def main() -> None:
         original_stdout = sys.stdout
         sys.stdout = _TeeStream(original_stdout, log_file)
         try:
-            print("=" * 72)
-            print("CSE 2793 (MLW 1) | Project 6: Predicting Bike Rental Demand")
+            print("=" * 74)
+            print("CSE 2793 (MLW 1) | Project 6: SmartRide Bike Rental Demand Framework")
             print(f"Run started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-            print("=" * 72)
+            print("=" * 74)
 
             # Stage 1: Load & EDA (Member 1)
-            print("\n[Stage 1/4] Loading chronological UCI dataset & running EDA...")
+            print("\n[Stage 1/5] Loading chronological UCI dataset & running EDA...")
             df = load_chronological_dataset(DATA_PATH)
             eda_info = run_eda(df, DATA_PATH)
             print(
@@ -79,7 +86,7 @@ def main() -> None:
             )
 
             # Stage 2: Split, Feature Engineering & Preprocessing (Member 2)
-            print("\n[Stage 2/4] Splitting chronologically & engineering leak-free features...")
+            print("\n[Stage 2/5] Splitting chronologically & engineering leak-free features...")
             dev_df, test_df = split_chronological(df)
             print(
                 f"Development window: {len(dev_df)} rows ({dev_df['dteday'].min()} to {dev_df['dteday'].max()})"
@@ -92,10 +99,10 @@ def main() -> None:
                 TABLES_DIR / "engineered_feature_catalog.csv", index=False
             )
             export_preprocessing_artifacts(X_dev, y_dev)
-            print(f"Engineered {X_dev.shape[1]} predictors prior to OneHotEncoding.")
+            print(f"Engineered {X_dev.shape[1]} Regime-A predictors prior to OneHotEncoding.")
 
             # Stage 3: 5-Fold TimeSeriesSplit CV & Tuning (Member 3)
-            print("\n[Stage 3/4] Running 5-fold TimeSeriesSplit benchmark & hyperparameter search...")
+            print("\n[Stage 3/5] Running 5-fold TimeSeriesSplit benchmark & hyperparameter search...")
             cv_summary_df, fold_df = run_timeseries_cv_benchmark(X_dev, y_dev)
             print("\n--- 5-Fold Chronological CV Summary (Development Data Only) ---")
             print(cv_summary_df.to_string(index=False))
@@ -106,7 +113,7 @@ def main() -> None:
             print(f"XGBoost RandomSearch Best Params     : {tuning_out['best_xgb_params']}")
 
             # Stage 4: Final Held-Out Test Evaluation, Ablation & Plots (Member 4)
-            print("\n[Stage 4/4] Evaluating all models on held-out chronological test window...")
+            print("\n[Stage 4/5] Evaluating baseline-to-ensemble models on held-out test window...")
             results_df, best_model_name, best_pipeline, y_test_pred = evaluate_all_models_on_test(
                 X_dev,
                 y_dev,
@@ -117,7 +124,7 @@ def main() -> None:
             )
             print("\n--- Final Model Performance Comparison ---")
             print(results_df.to_string(index=False))
-            print(f"\nSelected Best Model (via CV Mean MAE): {best_model_name}")
+            print(f"\nSelected Base Winner (via CV Mean MAE): {best_model_name}")
 
             ablation_df = run_feature_ablation(
                 X_dev_raw=X_dev_raw,
@@ -143,12 +150,32 @@ def main() -> None:
             print("\n--- Top 8 Predictors (Permutation Importance on Held-Out Test) ---")
             print(perm_df.head(8).to_string(index=False))
 
+            # Stage 5: Advanced Modeling, Efficiency & Uncertainty Quantification
+            print("\n[Stage 5/5] Running decomposed, lagged-regime, efficiency & quantile extensions...")
+            comp_df, sub_maes = run_decomposition_and_regime_experiments(
+                df, X_dev, y_dev, X_test, y_test, dev_df, test_df
+            )
+            print("\n--- Strategy Progression: Direct vs Log vs Decomposed vs Operational Lags ---")
+            print(comp_df.to_string(index=False))
+            print(
+                f"Decomposed sub-model MAEs -> casual: {sub_maes['casual_mae']:.2f}, "
+                f"registered: {sub_maes['registered_mae']:.2f}"
+            )
+
+            eff_df = run_efficiency_benchmark(X_dev, y_dev, X_test, y_test)
+            print("\n--- Accuracy vs. Compute & Memory Efficiency Benchmark ---")
+            print(eff_df.to_string(index=False))
+
+            uq_df = run_uncertainty_quantification(X_dev, y_dev, X_test, y_test)
+            print("\n--- Uncertainty Quantification (80% Quantile Prediction Intervals) ---")
+            print(uq_df.to_string(index=False))
+
             elapsed = time.perf_counter() - start_time
             print(f"\nCompleted successfully in {elapsed:.2f}s.")
             print("Saved tables  -> outputs/tables/")
-            print("Saved figures -> outputs/figures/")
-            print("Saved model   -> outputs/best_model_pipeline.joblib")
-            print("=" * 72)
+            print("Saved figures -> outputs/figures/ (15 figures)")
+            print("Saved models  -> outputs/best_model_pipeline.joblib, decomposed_pipelines.joblib, quantile_pipelines.joblib")
+            print("=" * 74)
         finally:
             sys.stdout = original_stdout
 

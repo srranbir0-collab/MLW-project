@@ -1,8 +1,8 @@
 """
-Member 2 Module: Feature Engineering.
+Member 2 Module: Feature Engineering (Regime A: Calendar+Weather & Regime B: Causal Lags).
 
-Constructs cyclical, behavioral, and weather-interaction predictors from raw UCI
-Bike Sharing attributes without touching target or future records.
+Constructs cyclical, behavioral, and weather-interaction predictors (Regime A), plus
+strictly causal historical lag/rolling demand features (Regime B) for short-term dispatch.
 """
 
 from __future__ import annotations
@@ -40,17 +40,8 @@ def _map_time_period(hour: int) -> str:
 
 def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     """
-    Create domain-driven temporal, cyclical, behavioral, and weather-interaction features.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Raw dataframe containing UCI Bike Sharing attributes.
-
-    Returns
-    -------
-    pd.DataFrame
-        Feature matrix ready for train-fitted preprocessing (no IDs or target leakage).
+    Create Regime A domain-driven temporal, cyclical, behavioral, and weather-interaction
+    features without using any historical target lags.
     """
     feat = df[RAW_PREDICTOR_COLS].copy()
 
@@ -78,6 +69,25 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     return feat
 
 
+def engineer_causal_lag_features(full_sorted_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Create Regime B (Short-Term Operational Dispatch) features by augmenting Regime A
+    with strictly causal past demand signals (shifted by >= 1 hour so zero leakage occurs).
+    """
+    feat = engineer_features(full_sorted_df)
+    cnt = full_sorted_df["cnt"].astype(float)
+
+    # Strict causal shifts: row t only sees t-1, t-2, t-24 (never t or future)
+    shifted_1 = cnt.shift(1)
+    feat["lag_1h"] = shifted_1
+    feat["lag_2h"] = cnt.shift(2)
+    feat["lag_24h"] = cnt.shift(24)
+    feat["rolling_mean_3h"] = shifted_1.rolling(window=3, min_periods=1).mean()
+    feat["rolling_std_3h"] = shifted_1.rolling(window=3, min_periods=1).std().fillna(0.0)
+    feat["rolling_mean_24h"] = shifted_1.rolling(window=24, min_periods=1).mean()
+    return feat
+
+
 def get_engineered_feature_catalog() -> pd.DataFrame:
     """Return a structured taxonomy table of all predictors for report documentation."""
     rows = [
@@ -86,5 +96,6 @@ def get_engineered_feature_catalog() -> pd.DataFrame:
         ("Cyclical Time", "hr_sin, hr_cos, weekday_sin, weekday_cos, mnth_sin, mnth_cos", 6, "Periodic sin/cos mapping"),
         ("Behavioral", "is_weekend, is_rush_hour, time_period", 3, "Commute & day-part domain rules"),
         ("Weather Interactions", "temp_hum_interaction, temp_wind_interaction, temp_feel_gap", 3, "Nonlinear weather products & thermal gap"),
+        ("Causal Demand Lags (Regime B)", "lag_1h, lag_2h, lag_24h, rolling_mean_3h, rolling_std_3h, rolling_mean_24h", 6, "Strictly past (>=1h) operational history"),
     ]
     return pd.DataFrame(rows, columns=["Feature Family", "Predictors", "Count", "Method"])

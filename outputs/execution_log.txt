@@ -1,34 +1,34 @@
-========================================================================
-CSE 2793 (MLW 1) | Project 6: Predicting Bike Rental Demand
-Run started at: 2026-12-02 01:13:27
-========================================================================
+==========================================================================
+CSE 2793 (MLW 1) | Project 6: SmartRide Bike Rental Demand Framework
+Run started at: 2026-12-02 01:49:56
+==========================================================================
 
-[Stage 1/4] Loading chronological UCI dataset & running EDA...
+[Stage 1/5] Loading chronological UCI dataset & running EDA...
 Loaded 17379 rows x 17 cols | cnt mean=189.46, median=142.0, mode=5, std=181.39, var=32901.46
 
-[Stage 2/4] Splitting chronologically & engineering leak-free features...
+[Stage 2/5] Splitting chronologically & engineering leak-free features...
 Development window: 13903 rows (2011-01-01 to 2012-08-07)
 Held-out test window: 3476 rows (2012-08-07 to 2012-12-31)
-Engineered 24 predictors prior to OneHotEncoding.
+Engineered 24 Regime-A predictors prior to OneHotEncoding.
 
-[Stage 3/4] Running 5-fold TimeSeriesSplit benchmark & hyperparameter search...
+[Stage 3/5] Running 5-fold TimeSeriesSplit benchmark & hyperparameter search...
 
 --- 5-Fold Chronological CV Summary (Development Data Only) ---
                Model  CV Mean MAE  CV Std MAE  CV Mean MSE  CV Mean RMSE  CV Mean R2  CV Time (s)
-             XGBoost      47.2090     12.5198      5275.43       70.7311      0.7844         1.65
-Neural Network (MLP)      49.7587      5.1964      4872.87       69.5111      0.7817        44.05
-       Random Forest      52.5897     14.6132      6845.68       80.0392      0.7319         4.24
-   Gradient Boosting      52.7524     11.1790      6059.14       76.2177      0.7608        15.18
+             XGBoost      47.2090     12.5198      5275.43       70.7311      0.7844         1.77
+Neural Network (MLP)      49.7587      5.1964      4872.87       69.5111      0.7817        43.92
+       Random Forest      52.5897     14.6132      6845.68       80.0392      0.7319         4.38
+   Gradient Boosting      52.7524     11.1790      6059.14       76.2177      0.7608        15.89
        Decision Tree      58.7937     13.7276      8364.93       89.3741      0.6762         0.28
-    Ridge Regression      83.4275     13.3044     12769.16      111.9845      0.5039         0.11
-   Linear Regression      85.2436     14.2484     13237.89      113.7628      0.4816         0.11
+    Ridge Regression      83.4275     13.3044     12769.16      111.9845      0.5039         0.10
+   Linear Regression      85.2436     14.2484     13237.89      113.7628      0.4816         0.12
        Mean Baseline     138.0790     30.7523     34398.22      180.4812     -0.2121         0.10
 
 --- Hyperparameter Search Summary ---
 Decision Tree GridSearch Best Params : {'max_depth': 12, 'min_samples_leaf': 4}
 XGBoost RandomSearch Best Params     : {'subsample': 0.8, 'reg_lambda': 1.0, 'n_estimators': 200, 'max_depth': 5, 'learning_rate': 0.1, 'colsample_bytree': 0.9}
 
-[Stage 4/4] Evaluating all models on held-out chronological test window...
+[Stage 4/5] Evaluating baseline-to-ensemble models on held-out test window...
 
 --- Final Model Performance Comparison ---
                Model  CV Mean MAE  Train MAE  Train R2  Test MAE  Test MSE  Test RMSE  Test R2
@@ -42,7 +42,7 @@ Neural Network (MLP)      49.7587    21.0139    0.9621   55.3402   5776.59    76
    Linear Regression      85.2436    62.9238    0.7223   95.0245  17396.92   131.8974   0.6421
        Mean Baseline     138.0790   131.0821    0.0000  174.9846  54106.66   232.6084  -0.1130
 
-Selected Best Model (via CV Mean MAE): XGBoost
+Selected Base Winner (via CV Mean MAE): XGBoost
 
 --- Feature Engineering & Selection Ablation (5-Fold CV) ---
                Feature Variant  CV Mean MAE  CV Mean RMSE  CV Mean R2
@@ -62,8 +62,34 @@ is_rush_hour          39.612671          0.625165
       hr_cos          10.439587          0.334938
         temp          10.177790          0.362490
 
-Completed successfully in 117.36s.
+[Stage 5/5] Running decomposed, lagged-regime, efficiency & quantile extensions...
+
+--- Strategy Progression: Direct vs Log vs Decomposed vs Operational Lags ---
+                                  Strategy     MAE       MSE    RMSE     R2
+            Regime A: Direct XGBoost (cnt) 43.2972 4425.9223 66.5276 0.9090
+      Regime A: Log-Target XGBoost (log1p) 42.1644 4397.4705 66.3134 0.9095
+Regime A: Decomposed (casual + registered) 42.3792 4318.4526 65.7149 0.9112
+   Regime B: Operational Lags + Decomposed 31.1001 2556.4527 50.5614 0.9474
+Decomposed sub-model MAEs -> casual: 10.74, registered: 36.58
+
+--- Accuracy vs. Compute & Memory Efficiency Benchmark ---
+               Model  Test MAE  Test R2  Train Time (s)  Inference Latency (ms/1k)  Model Size (KB)
+HistGradientBoosting   40.0823   0.9187           0.894                      6.099            437.8
+             XGBoost   43.2972   0.9090           0.306                      2.546            261.5
+       Random Forest   46.5001   0.8963           1.513                     19.579          21489.0
+       Decision Tree   52.0368   0.8667           0.096                      1.597             37.5
+Neural Network (MLP)   55.3402   0.8812          11.218                      2.290            276.2
+   Gradient Boosting   56.0820   0.8570           5.793                      4.561            111.2
+    Ridge Regression   95.0024   0.6420           0.023                      1.928              2.3
+   Linear Regression   95.0245   0.6421           0.024                      1.695              2.5
+       Mean Baseline  174.9846  -0.1130           0.016                      1.238              2.0
+
+--- Uncertainty Quantification (80% Quantile Prediction Intervals) ---
+Nominal Interval  Empirical Coverage (%)  Mean Interval Width (Bikes)  Median (P50) MAE  Median (P50) R2
+ 80% (P10 - P90)                   57.62                       105.97            42.876           0.9072
+
+Completed successfully in 144.79s.
 Saved tables  -> outputs/tables/
-Saved figures -> outputs/figures/
-Saved model   -> outputs/best_model_pipeline.joblib
-========================================================================
+Saved figures -> outputs/figures/ (15 figures)
+Saved models  -> outputs/best_model_pipeline.joblib, decomposed_pipelines.joblib, quantile_pipelines.joblib
+==========================================================================

@@ -4,3 +4,4 @@ Weather (Raw),"weathersit, temp, atemp, hum, windspeed",5,Source fields
 Cyclical Time,"hr_sin, hr_cos, weekday_sin, weekday_cos, mnth_sin, mnth_cos",6,Periodic sin/cos mapping
 Behavioral,"is_weekend, is_rush_hour, time_period",3,Commute & day-part domain rules
 Weather Interactions,"temp_hum_interaction, temp_wind_interaction, temp_feel_gap",3,Nonlinear weather products & thermal gap
+Causal Demand Lags (Regime B),"lag_1h, lag_2h, lag_24h, rolling_mean_3h, rolling_std_3h, rolling_mean_24h",6,Strictly past (>=1h) operational history

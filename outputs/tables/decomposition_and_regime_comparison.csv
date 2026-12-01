@@ -1,0 +1,5 @@
+Strategy,MAE,MSE,RMSE,R2
+Regime A: Direct XGBoost (cnt),43.2972,4425.9223,66.5276,0.909
+Regime A: Log-Target XGBoost (log1p),42.1644,4397.4705,66.3134,0.9095
+Regime A: Decomposed (casual + registered),42.3792,4318.4526,65.7149,0.9112
+Regime B: Operational Lags + Decomposed,31.1001,2556.4527,50.5614,0.9474
