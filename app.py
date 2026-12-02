@@ -19,6 +19,7 @@ Then open http://127.0.0.1:8000 in your browser.
 from __future__ import annotations
 
 import json
+import os
 import joblib
 import numpy as np
 import pandas as pd
@@ -1194,4 +1195,4 @@ function applyPreset(hr, season, mnth, wd, hol, ws, temp, hum, wind) {{
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
