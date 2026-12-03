@@ -1,15 +1,14 @@
 """
-Interactive Presentation-Grade Viva Web Dashboard (FastAPI + Uvicorn).
+SmartRide Visual ML Studio (FastAPI + Uvicorn).
 
-Features:
-  - Full-width responsive layout (min(94vw, 1560px)) — no cramped center column
-  - Warm Espresso / Terracotta-Copper / Champagne-Gold / Sage aesthetic palette
-  - Vanta.js WebGL 3D NET hero + Lenis smooth scroll + GSAP ScrollTrigger & SVG draw
-  - ReactBits-inspired DecryptedText (scramble reveal), ShinyText, 3D Tilt SpotlightCards,
-    and Magnetic buttons for all 4 team members
-  - Live Simulator (Hour, Month, Season, Working Day, Holiday, Weather, Temp, Humidity, Wind)
-  - Full Model Comparison, Strategy Progression, Efficiency Pareto, Ablation, Permutation
-    Importance bars, CQR Uncertainty Calibration, and 15-Figure Diagnostic Gallery
+Interactive 3-pane ML Workbench inspired by visual ML pipeline studios:
+  - Left Module Palette (search & filter pipeline stages + team/diagnostics)
+  - Center Interactive DAG Canvas (draggable nodes, live re-routing SVG Bezier wires,
+    GSAP traveling data-packet pulses, sequential 'Run Pipeline' execution wave,
+    zoom controls & live Mini-Map)
+  - Right Live Inspector Panel (node-specific real metrics, interactive FastAPI demand
+    simulator + 24-hour CQR curve, XAI feature importance, 15 diagnostic figures,
+    and 4-member Team showcase with ReactBits DecryptedText)
 
 Run with:
     python app.py
@@ -32,7 +31,7 @@ from pydantic import BaseModel
 from src.config import FIGURES_DIR, OUTPUTS_DIR, TABLES_DIR
 from src.features import engineer_features
 
-app = FastAPI(title="SmartRide — Bike Rental Demand Predictor")
+app = FastAPI(title="SmartRide — Visual ML Studio")
 if FIGURES_DIR.exists():
     app.mount("/figures", StaticFiles(directory=str(FIGURES_DIR)), name="figures")
 
@@ -143,11 +142,18 @@ def dashboard():
         for r in comp_rows
     )
 
+    model_rows = _read_table_rows("model_comparison_results.csv")
+    model_rows_html = "".join(
+        f"<tr><td>{r['Model']}</td><td class='num'>{r['CV Mean MAE']:.2f}</td>"
+        f"<td class='num'>{r['Test MAE']:.2f}</td><td class='num'>{r['Test MSE']:.1f}</td>"
+        f"<td class='num'>{r['Test RMSE']:.2f}</td><td class='num'>{r['Test R2']:.4f}</td></tr>"
+        for r in model_rows
+    )
+
     eff_rows = _read_table_rows("efficiency_benchmark.csv")
     eff_rows_html = "".join(
         f"<tr><td>{r['Model']}</td><td class='num'>{r['Test MAE']:.2f}</td>"
         f"<td class='num'>{r['Test R2']:.4f}</td>"
-        f"<td class='num'>{r['Train Time (s)']:.2f}&nbsp;s</td>"
         f"<td class='num'>{r['Inference Latency (ms/1k)']:.2f}&nbsp;ms</td>"
         f"<td class='num'>{r['Model Size (KB)']:.1f}&nbsp;KB</td></tr>"
         for r in eff_rows[:7]
@@ -173,7 +179,7 @@ def dashboard():
     perm_html = "".join(
         f"<div class='imp-row'>"
         f"<span class='imp-name' translate='no'>{r['Feature']}</span>"
-        f"<div class='imp-track'><div class='imp-fill' data-w='{min(100.0, float(r['MAE Increase Mean']) / max_imp * 100):.1f}%'></div></div>"
+        f"<div class='imp-track'><div class='imp-fill' style='width:{min(100.0, float(r['MAE Increase Mean']) / max_imp * 100):.1f}%'></div></div>"
         f"<span class='imp-val'>+{float(r['MAE Increase Mean']):.1f}</span>"
         f"</div>"
         for r in perm_rows
@@ -187,468 +193,618 @@ def dashboard():
     first_fig = f"/figures/{fig_files[0]}" if fig_files else ""
 
     return f"""<!DOCTYPE html>
-<html lang="en" style="color-scheme: dark;">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0d0b0a" />
-  <title>SmartRide — Urban Bike Demand Intelligence</title>
+  <meta name="theme-color" content="#f3f5f8" />
+  <title>SmartRide ML Studio — Interactive Pipeline Workbench</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {{
-      --bg: #0d0b0a;
-      --surface: rgba(24, 20, 18, 0.88);
-      --surface-solid: #181412;
-      --line: rgba(235, 222, 205, 0.11);
-      --ink: #faf5ef;
-      --ink-muted: #b5a99c;
-      --copper: #e07a5f;
-      --gold: #d4a373;
-      --sage: #81b29a;
-      --copper-glow: rgba(224, 122, 95, 0.16);
-      --sage-glow: rgba(129, 178, 154, 0.14);
-      --radius: 12px;
+      --bg: #f1f4f8;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --rail: #0f4c81;
+      --rail-dark: #0b3a63;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --line: #dbe2ea;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --emerald: #059669;
+      --emerald-soft: #d1fae5;
+      --amber: #d97706;
+      --amber-soft: #fef3c7;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+      --radius: 8px;
     }}
     *, *::before, *::after {{ box-sizing: border-box; }}
-    html.lenis, html.lenis body {{ height: auto; }}
-    .lenis.lenis-smooth {{ scroll-behavior: auto !important; }}
-    body {{
-      margin: 0;
-      background: var(--bg);
-      color: var(--ink);
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      line-height: 1.5;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }}
-    .skip-link {{
-      position: absolute; left: -9999px; top: 8px;
-      background: var(--gold); color: #120d0a; padding: 8px 14px; border-radius: 6px;
-      font-size: 13px; font-weight: 600; text-decoration: none; z-index: 200;
-    }}
-    .skip-link:focus {{ left: 16px; }}
-    :focus-visible {{ outline: 2px solid var(--gold); outline-offset: 2px; }}
+    html, body {{ margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: 'Instrument Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }}
+    :focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
 
-    .container {{
-      width: min(94vw, 1560px);
-      margin: 0 auto;
+    /* STUDIO SHELL: TOPBAR + 3-PANE WORKBENCH + BOTTOM BAR */
+    .studio-shell {{
+      display: grid;
+      grid-template-rows: 52px 1fr 44px;
+      height: 100vh;
+      overflow: hidden;
+    }}
+    @media (max-width: 1120px) {{
+      .studio-shell {{ height: auto; grid-template-rows: auto auto auto; overflow: visible; }}
     }}
 
-    /* TOP NAV BAR — #2 FLUTED GLASS */
+    /* TOPBAR */
     .topbar {{
-      position: sticky; top: 0; z-index: 50;
-      background:
-        repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 10px),
-        rgba(13, 11, 10, 0.78);
-      backdrop-filter: blur(16px) saturate(130%);
-      border-bottom: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      background: var(--surface); border-bottom: 1px solid var(--line); padding: 0 16px;
+      z-index: 40;
     }}
-    .topbar-inner {{
-      width: min(94vw, 1560px); margin: 0 auto;
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 0; gap: 16px;
+    .brand-group {{ display: flex; align-items: center; gap: 12px; min-width: 0; }}
+    .brand-mark {{
+      width: 28px; height: 28px; border-radius: 6px; background: var(--rail);
+      color: #fff; display: grid; place-items: center; font-family: 'JetBrains Mono', monospace;
+      font-weight: 700; font-size: 13px; flex-shrink: 0;
     }}
-    .brand {{
-      font-family: 'Instrument Serif', serif; font-size: 22px; letter-spacing: 0.01em;
-      color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 10px;
+    .exp-title {{ font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .exp-badge {{
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--emerald);
+      background: var(--emerald-soft); padding: 2px 8px; border-radius: 999px; font-weight: 600;
     }}
-    .nav-right {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }}
+
+    /* REACTBITS PILLNAV IN TOPBAR */
     .pill-nav {{
       position: relative; display: inline-flex; align-items: center; gap: 2px;
-      padding: 4px; border-radius: 999px;
-      background: rgba(24, 20, 18, 0.92); border: 1px solid var(--line);
+      padding: 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line);
     }}
     .pill-bg {{
-      position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); width: 0;
-      border-radius: 999px;
-      background: linear-gradient(135deg, var(--copper), var(--gold));
-      pointer-events: none; z-index: 0;
-      box-shadow: 0 2px 12px rgba(224, 122, 95, 0.28);
+      position: absolute; top: 3px; left: 3px; height: calc(100% - 6px); width: 0;
+      border-radius: 999px; background: var(--rail); pointer-events: none; z-index: 0;
     }}
-    .pill-link {{
-      position: relative; z-index: 1;
-      color: var(--ink-muted); text-decoration: none; font-size: 12.5px; font-weight: 600;
-      padding: 6px 14px; border-radius: 999px; white-space: nowrap;
-      transition: color 180ms ease;
+    .pill-btn {{
+      position: relative; z-index: 1; appearance: none; border: none; background: transparent;
+      color: var(--ink-muted); font-family: inherit; font-size: 12px; font-weight: 600;
+      padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+      transition: color 160ms ease;
     }}
-    .pill-link:hover, .pill-link.is-active {{ color: #120b09; }}
+    .pill-btn:hover, .pill-btn.is-active {{ color: #ffffff; }}
 
-    /* HERO — #13 CONTOUR LINES + #9 GRAINY GRADIENT + #2 FLUTED GLASS */
-    .hero {{
-      position: relative;
-      min-height: 82vh;
-      display: flex;
-      align-items: center;
-      padding: 56px 0 48px;
-      border-bottom: 1px solid var(--line);
+    .top-actions {{ display: flex; align-items: center; gap: 8px; }}
+    .run-btn {{
+      appearance: none; border: none; border-radius: 6px; background: var(--rail); color: #fff;
+      font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 7px 14px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background-color 150ms ease, transform 120ms ease;
+    }}
+    .run-btn:hover {{ background: var(--rail-dark); transform: translateY(-1px); }}
+    .run-btn:active {{ transform: translateY(0); }}
+
+    /* 3-PANE WORKBENCH */
+    .workbench {{
+      display: grid;
+      grid-template-columns: 52px 248px 1fr 410px;
+      min-height: 0;
       overflow: hidden;
-      background:
-        radial-gradient(62% 70% at 18% 28%, rgba(224, 122, 95, 0.20), transparent 65%),
-        radial-gradient(50% 60% at 84% 72%, rgba(212, 163, 115, 0.14), transparent 65%),
-        radial-gradient(45% 50% at 62% 18%, rgba(129, 178, 154, 0.09), transparent 60%),
-        #0d0b0a;
     }}
-    .grain-layer {{
-      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.04;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    @media (max-width: 1120px) {{
+      .workbench {{ grid-template-columns: 1fr; overflow: visible; }}
     }}
-    .fluted-overlay {{
-      position: absolute; inset: 0; z-index: 0; pointer-events: none;
-      background: repeating-linear-gradient(
-        90deg,
-        rgba(255, 245, 235, 0.018) 0px,
-        rgba(255, 245, 235, 0.018) 2px,
-        transparent 2px,
-        transparent 16px
-      );
-      mask-image: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 92%);
-    }}
-    #contour-bg {{
-      position: absolute; inset: -6% -4%; width: 108%; height: 112%;
-      z-index: 0; pointer-events: none; will-change: transform;
-    }}
-    .contour-path {{
-      fill: none; stroke-linecap: round; will-change: stroke-dashoffset, opacity;
-    }}
-    .hero-scrim {{
-      position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: radial-gradient(circle at 26% 42%, transparent 20%, rgba(13,11,10,0.78) 85%);
-    }}
-    .hero-grid {{
-      position: relative; z-index: 2;
-      display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 32px; align-items: center;
-    }}
-    @media (max-width: 1020px) {{ .hero-grid {{ grid-template-columns: 1fr; }} }}
 
-    .eyebrow {{
-      display: inline-flex; align-items: center; gap: 8px;
-      font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
-      letter-spacing: 0.09em; text-transform: uppercase; color: var(--gold);
-      padding: 6px 13px; border-radius: 999px;
-      background: rgba(212, 163, 115, 0.10); border: 1px solid rgba(212, 163, 115, 0.30);
-      margin-bottom: 18px;
+    /* FAR-LEFT ICON RAIL (Azure ML style) */
+    .icon-rail {{
+      background: var(--rail); color: rgba(255,255,255,0.82);
+      display: flex; flex-direction: column; align-items: center; padding: 10px 0; gap: 8px;
     }}
-    .pulse-dot {{
-      width: 7px; height: 7px; border-radius: 50%; background: var(--copper);
-      box-shadow: 0 0 10px var(--copper); animation: pulse 2s infinite;
+    @media (max-width: 1120px) {{ .icon-rail {{ flex-direction: row; justify-content: center; padding: 8px; }} }}
+    .rail-btn {{
+      width: 36px; height: 36px; border-radius: 6px; border: none; background: transparent;
+      color: inherit; cursor: pointer; display: grid; place-items: center; font-size: 15px;
+      transition: background-color 140ms ease, color 140ms ease;
     }}
-    @keyframes pulse {{
-      0%, 100% {{ opacity: 1; transform: scale(1); }}
-      50% {{ opacity: 0.45; transform: scale(1.35); }}
-    }}
-    h1 {{
-      font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
-      font-size: clamp(46px, 5.8vw, 84px); line-height: 0.96;
-      letter-spacing: -0.02em; margin: 0 0 18px; text-wrap: balance;
-    }}
-    .split-word {{ display: inline-block; overflow: hidden; vertical-align: bottom; }}
-    .split-inner {{ display: inline-block; }}
-    .shiny-text {{
-      background: linear-gradient(110deg, var(--ink) 35%, var(--gold) 50%, var(--ink) 65%);
-      background-size: 220% 100%;
-      -webkit-background-clip: text; background-clip: text; color: transparent;
-      animation: shine 5s linear infinite;
-    }}
-    @keyframes shine {{ 0% {{ background-position: 100% 0; }} 100% {{ background-position: -120% 0; }} }}
+    .rail-btn:hover, .rail-btn.is-active {{ background: rgba(255,255,255,0.18); color: #ffffff; }}
 
-    .hero-sub {{
-      font-size: clamp(15px, 1.3vw, 18px); color: var(--ink-muted);
-      max-width: 60ch; margin: 0 0 26px;
+    /* MODULE PALETTE SIDEBAR */
+    .palette {{
+      background: var(--surface); border-right: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 12px;
     }}
-    .hero-metrics {{
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    .search-box {{
+      width: 100%; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--surface-subtle); font-family: inherit; font-size: 12.5px; color: var(--ink);
+      margin-bottom: 12px;
     }}
-    .hero-stat {{
-      background: rgba(24, 20, 18, 0.78); backdrop-filter: blur(12px);
-      border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+    .pal-group {{ font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 10px 0 6px; }}
+    .pal-item {{
+      width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+      border-radius: 6px; padding: 7px 9px; font-family: inherit; font-size: 12.5px;
+      color: var(--ink); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
     }}
-    .hero-stat-val {{
-      font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 600;
-      color: var(--gold); font-variant-numeric: tabular-nums;
-    }}
-    .hero-stat-lbl {{ font-size: 12px; color: var(--ink-muted); margin-top: 3px; }}
-    .btn-primary {{
-      display: inline-flex; align-items: center; gap: 8px;
-      background: var(--copper); color: #120b09; font-weight: 700; font-size: 14px;
-      padding: 12px 22px; border-radius: 999px; border: none; text-decoration: none;
-      cursor: pointer; touch-action: manipulation;
-      transition: transform 160ms ease, background-color 160ms ease;
-    }}
-    .btn-primary:hover {{ background: #eb8c73; transform: translateY(-1px); }}
+    .pal-item:hover {{ background: var(--surface-subtle); border-color: var(--line); transform: translateX(2px); }}
+    .pal-item.is-selected {{ background: var(--accent-soft); border-color: #7dd3fc; color: var(--rail-dark); font-weight: 600; }}
+    .pal-tag {{ font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-muted); }}
 
-    /* SECTIONS */
-    .section {{ padding: 48px 0; border-bottom: 1px solid var(--line); }}
-    .section:last-of-type {{ border-bottom: none; }}
-    .sec-head {{
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
-      gap: 16px; margin-bottom: 22px;
-    }}
-    h2.sec-title {{
-      font-family: 'Instrument Serif', Georgia, serif; font-weight: 400;
-      font-size: clamp(28px, 3.2vw, 40px); margin: 0; line-height: 1.08;
-    }}
-    .presets {{ display: flex; flex-wrap: wrap; gap: 8px; }}
-    .preset-btn {{
-      appearance: none; border: 1px solid var(--line); background: var(--surface-solid);
-      color: var(--ink); padding: 8px 14px; border-radius: 999px; font-size: 12.5px;
-      font-weight: 500; cursor: pointer; touch-action: manipulation;
-      transition: transform 150ms cubic-bezier(.2,.8,.2,1), border-color 150ms ease, background-color 150ms ease;
-    }}
-    .preset-btn:hover {{ border-color: var(--copper); background: var(--copper-glow); }}
-
-    /* REACTBITS SPOTLIGHT + 3D TILT CARD */
-    .spotlight-card {{
+    /* CENTER CANVAS WITH BLUEPRINT + CONTOUR + GRAIN */
+    .canvas-wrap {{
       position: relative;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 22px;
+      background-color: #f6f8fb;
+      background-image:
+        radial-gradient(circle, #cbd5e1 1px, transparent 1px),
+        linear-gradient(to right, rgba(203, 213, 225, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(203, 213, 225, 0.25) 1px, transparent 1px);
+      background-size: 24px 24px, 96px 96px, 96px 96px;
       overflow: hidden;
-      --mx: 50%; --my: 50%;
-      transition: border-color 200ms ease;
+      min-height: 540px;
     }}
-    .spotlight-card::before {{
-      content: ""; position: absolute; inset: 0;
-      background: radial-gradient(400px circle at var(--mx) var(--my), rgba(212, 163, 115, 0.14), transparent 65%);
-      opacity: 0; transition: opacity 220ms ease; pointer-events: none;
+    .canvas-header {{
+      position: absolute; top: 12px; left: 16px; right: 16px; z-index: 10;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
     }}
-    .spotlight-card:hover {{ border-color: rgba(212, 163, 115, 0.36); }}
-    .spotlight-card:hover::before {{ opacity: 1; }}
-    .spotlight-card > * {{ position: relative; z-index: 1; }}
+    .canvas-pill {{
+      pointer-events: auto; background: rgba(255,255,255,0.9); backdrop-filter: blur(8px);
+      border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+      font-size: 11.5px; color: var(--ink-muted); font-family: 'JetBrains Mono', monospace;
+    }}
+    .canvas-stage {{
+      position: relative; width: 100%; height: 100%; transform-origin: 0 0;
+    }}
+    svg.wires-svg {{
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible;
+    }}
+    .wire-path {{
+      fill: none; stroke: #94a3b8; stroke-width: 1.8; transition: stroke 200ms ease;
+    }}
+    .wire-path.is-active {{ stroke: var(--accent); stroke-width: 2.4; }}
+    .wire-pulse {{ fill: var(--accent); filter: drop-shadow(0 0 4px rgba(2,132,199,0.65)); }}
 
-    .panel-title {{
-      font-size: 11.5px; font-family: 'JetBrains Mono', monospace; text-transform: uppercase;
-      letter-spacing: 0.08em; color: var(--gold); margin: 0 0 14px;
+    /* DRAGGABLE PIPELINE NODES */
+    .dag-node {{
+      position: absolute; width: 214px;
+      background: var(--surface); border: 1px solid #cbd5e1; border-radius: var(--radius);
+      box-shadow: var(--shadow); padding: 9px 11px; cursor: grab; user-select: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
     }}
+    .dag-node:hover {{ border-color: var(--accent); box-shadow: 0 8px 22px rgba(2, 132, 199, 0.14); }}
+    .dag-node.is-selected {{ border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.14); }}
+    .dag-node.is-running {{ border-color: var(--amber); box-shadow: 0 0 0 4px rgba(217, 119, 6, 0.18); }}
+    .dag-node:active {{ cursor: grabbing; }}
+    .node-top {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 3px; }}
+    .node-kind {{
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.05em; color: var(--rail);
+    }}
+    .node-status {{
+      font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--emerald);
+      background: var(--emerald-soft); padding: 1px 6px; border-radius: 999px;
+    }}
+    .node-title {{ font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.25; }}
+    .node-sub {{ font-size: 11px; color: var(--ink-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }}
+    .port-in, .port-out {{
+      position: absolute; left: 50%; transform: translateX(-50%);
+      width: 9px; height: 9px; border-radius: 50%; background: #fff; border: 2px solid #64748b;
+    }}
+    .port-in {{ top: -5px; }}
+    .port-out {{ bottom: -5px; }}
+    .dag-node.is-selected .port-in, .dag-node.is-selected .port-out {{ border-color: var(--accent); }}
 
-    /* SIMULATOR WORKSPACE */
-    .workspace {{ display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }}
-    @media (max-width: 980px) {{ .workspace {{ grid-template-columns: 1fr; }} }}
+    /* MINIMAP + ZOOM BAR (Azure ML bottom-left overlay) */
+    .minimap-box {{
+      position: absolute; left: 16px; bottom: 16px; z-index: 15;
+      background: rgba(255,255,255,0.95); border: 1px solid var(--line); border-radius: 8px;
+      box-shadow: var(--shadow); padding: 8px; width: 174px;
+    }}
+    .minimap-title {{ font-size: 10.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 5px; display: flex; justify-content: space-between; }}
+    .zoom-row {{
+      display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 6px;
+    }}
+    .zoom-btn {{
+      border: 1px solid var(--line); background: var(--surface-subtle); border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 7px; cursor: pointer;
+    }}
+    .zoom-btn:hover {{ background: var(--accent-soft); border-color: #7dd3fc; }}
 
-    .two-col-fields {{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }}
-    .field {{ margin-bottom: 13px; }}
-    .field:last-child {{ margin-bottom: 0; }}
-    .field-head {{
-      display: flex; justify-content: space-between; align-items: baseline;
-      font-size: 12.5px; font-weight: 500; margin-bottom: 4px;
-    }}
-    .val-readout {{
-      font-family: 'JetBrains Mono', monospace; font-size: 12px;
-      font-variant-numeric: tabular-nums; color: var(--gold);
-    }}
-    input[type="range"] {{ width: 100%; accent-color: var(--copper); cursor: pointer; touch-action: manipulation; }}
-    select {{
-      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line);
-      background: #100d0b; color: var(--ink); font-size: 13px; font-family: inherit; cursor: pointer;
-    }}
+    /* FULL-VIEW OVERLAYS INSIDE CENTER PANE (when Benchmarks / Figures / Team tab selected) */
+    .center-view {{ display: none; height: 100%; overflow-y: auto; padding: 20px 24px; background: var(--surface-subtle); }}
+    .center-view.is-open {{ display: block; }}
+    .canvas-view {{ height: 100%; }}
+    .canvas-view.is-hidden {{ display: none; }}
 
-    .kpi-grid {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }}
-    @media (max-width: 640px) {{ .kpi-grid {{ grid-template-columns: 1fr; }} }}
-    .kpi-card {{
-      background: rgba(13, 11, 10, 0.72); border: 1px solid var(--line);
-      border-radius: 8px; padding: 14px 16px; min-width: 0;
+    /* RIGHT INSPECTOR PANEL */
+    .inspector {{
+      background: var(--surface); border-left: 1px solid var(--line);
+      display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 14px 16px;
     }}
-    .kpi-label {{ font-size: 12px; color: var(--ink-muted); margin-bottom: 4px; }}
-    .kpi-num {{
-      font-size: 30px; font-weight: 700; letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--ink);
+    .insp-head {{
+      border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }}
-    .kpi-sub {{ font-size: 12px; color: var(--ink-muted); margin-top: 4px; font-variant-numeric: tabular-nums; }}
+    .insp-title {{ font-size: 14px; font-weight: 700; margin: 0; }}
+    .insp-tabs {{ display: flex; gap: 6px; margin-bottom: 12px; }}
+    .itab {{
+      flex: 1; border: 1px solid var(--line); background: var(--surface-subtle); border-radius: 6px;
+      padding: 6px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer;
+    }}
+    .itab.is-active {{ background: var(--accent-soft); border-color: #7dd3fc; color: var(--rail-dark); }}
+
+    .kpi-mini-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }}
+    .kpi-mini {{
+      background: var(--surface-subtle); border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px;
+    }}
+    .kpi-mini .lbl {{ font-size: 10.5px; color: var(--ink-muted); }}
+    .kpi-mini .num {{ font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }}
+    .kpi-mini .sub {{ font-size: 10.5px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }}
 
     .advisory {{
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
-      padding: 12px 14px; border-radius: 8px; border: 1px solid rgba(129, 178, 154, 0.35);
-      background: var(--sage-glow); font-size: 13.5px; margin-bottom: 16px;
+      padding: 9px 11px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      background: var(--emerald-soft); border: 1px solid #6ee7b7; color: #065f46; margin-bottom: 12px;
     }}
-    .advisory.surge {{ background: var(--copper-glow); border-color: rgba(224, 122, 95, 0.45); }}
+    .advisory.surge {{ background: var(--amber-soft); border-color: #fcd34d; color: #92400e; }}
+
+    .presets-mini {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }}
+    .preset-chip {{
+      border: 1px solid var(--line); background: var(--surface-subtle); border-radius: 999px;
+      font-size: 11px; font-weight: 600; padding: 4px 10px; cursor: pointer; color: var(--ink);
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }}
+    .preset-chip:hover {{ background: var(--accent-soft); border-color: #7dd3fc; }}
+
+    .field {{ margin-bottom: 10px; }}
+    .field-head {{ display: flex; justify-content: space-between; font-size: 12px; font-weight: 500; margin-bottom: 3px; }}
+    .val-readout {{ font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--rail); font-variant-numeric: tabular-nums; }}
+    input[type="range"] {{ width: 100%; accent-color: var(--rail); cursor: pointer; }}
+    select {{
+      width: 100%; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line);
+      background: var(--surface); color: var(--ink); font-size: 12.5px; font-family: inherit;
+    }}
+    .two-col {{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }}
 
     .chart-box {{
-      border: 1px solid var(--line); border-radius: 8px; padding: 14px 14px 10px;
-      background: rgba(13, 11, 10, 0.65);
+      border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: var(--surface-subtle);
+      margin-bottom: 12px;
     }}
-    .chart-head {{
-      display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;
+    svg.curve-svg {{ width: 100%; height: auto; display: block; }}
+
+    .card {{
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
     }}
-    .chart-title {{ font-size: 13.5px; font-weight: 600; }}
-    .legend {{ display: flex; gap: 14px; font-size: 11.5px; color: var(--ink-muted); }}
-    .dot {{ display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }}
-    svg {{ width: 100%; height: auto; display: block; }}
-
-    /* ANALYTICS & TABLES GRID */
-    .analytics-grid {{ display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; margin-top: 20px; }}
-    .tables-grid {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }}
-    @media (max-width: 980px) {{ .analytics-grid, .tables-grid {{ grid-template-columns: 1fr; }} }}
-
-    table {{ width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }}
-    th, td {{ padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }}
-    th {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 600; }}
-    th.num, td.num {{ text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 12px; }}
+    .card h3 {{ margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--rail); font-family: 'JetBrains Mono', monospace; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }}
+    th, td {{ padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }}
+    th {{ font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-muted); }}
+    th.num, td.num {{ text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }}
     tbody tr:last-child td {{ border-bottom: none; }}
 
-    /* FEATURE IMPORTANCE BARS */
-    .imp-row {{ display: grid; grid-template-columns: 112px 1fr 56px; align-items: center; gap: 10px; margin-bottom: 10px; }}
-    .imp-row:last-child {{ margin-bottom: 0; }}
-    .imp-name {{ font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ink); }}
-    .imp-track {{ height: 8px; border-radius: 999px; background: rgba(255,255,255,0.07); overflow: hidden; }}
-    .imp-fill {{ height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--copper), var(--gold)); }}
-    .imp-val {{ font-family: 'JetBrains Mono', monospace; font-size: 12px; text-align: right; color: var(--gold); }}
+    .imp-row {{ display: grid; grid-template-columns: 96px 1fr 48px; align-items: center; gap: 8px; margin-bottom: 8px; }}
+    .imp-name {{ font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }}
+    .imp-track {{ height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }}
+    .imp-fill {{ height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rail), var(--accent)); }}
+    .imp-val {{ font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: right; color: var(--rail); }}
 
-    /* DIAGNOSTIC GALLERY */
-    .gallery-controls {{ display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }}
-    .gallery-img {{
-      width: 100%; max-height: 460px; object-fit: contain; border-radius: 8px;
-      background: #ffffff; padding: 8px; border: 1px solid var(--line);
-    }}
-
-    /* TEAM SECTION WITH REACTBITS DECRYPTEDTEXT + 3D TILT CARDS */
-    .team-grid {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }}
-    @media (max-width: 1100px) {{ .team-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
-    @media (max-width: 600px) {{ .team-grid {{ grid-template-columns: 1fr; }} }}
+    .team-grid {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }}
+    @media (max-width: 760px) {{ .team-grid {{ grid-template-columns: 1fr; }} }}
     .team-card {{
-      transform-style: preserve-3d;
-      transition: transform 200ms ease, border-color 200ms ease;
-      cursor: default;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 18px; box-shadow: var(--shadow); transition: transform 180ms ease, border-color 180ms ease;
     }}
-    .member-badge {{
-      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 11px;
-      color: var(--copper); background: var(--copper-glow); border: 1px solid rgba(224,122,95,0.3);
-      padding: 3px 9px; border-radius: 999px; margin-bottom: 12px;
+    .team-card:hover {{ transform: translateY(-2px); border-color: var(--accent); }}
+    .m-badge {{
+      display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10.5px;
+      background: var(--accent-soft); color: var(--rail-dark); padding: 2px 8px; border-radius: 999px; margin-bottom: 8px;
     }}
-    .member-name {{
-      font-family: 'Instrument Serif', serif; font-size: 27px; line-height: 1.12;
-      margin: 0 0 6px; color: var(--ink); min-height: 32px;
-    }}
-    .member-role {{ font-size: 13px; font-weight: 600; color: var(--gold); margin-bottom: 10px; }}
-    .member-detail {{ font-size: 12.5px; color: var(--ink-muted); margin: 0 0 12px; }}
-    .member-tags {{ display: flex; flex-wrap: wrap; gap: 6px; }}
-    .m-tag {{
-      font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--ink-muted);
-      background: rgba(255,255,255,0.05); border: 1px solid var(--line);
-      padding: 3px 8px; border-radius: 6px;
-    }}
+    .m-name {{ font-size: 20px; font-weight: 700; margin: 0 0 4px; }}
+    .m-role {{ font-size: 12.5px; font-weight: 600; color: var(--accent); margin-bottom: 8px; }}
+    .m-tags {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }}
+    .m-tag {{ font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--bg); border: 1px solid var(--line); padding: 2px 7px; border-radius: 4px; }}
 
-    footer {{
-      width: min(94vw, 1560px); margin: 0 auto; padding: 28px 0 42px;
-      border-top: 1px solid var(--line); display: flex; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--ink-muted);
+    /* BOTTOM STUDIO BAR */
+    .bottombar {{
+      background: var(--surface); border-top: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 16px;
+      font-size: 12px; color: var(--ink-muted);
     }}
-
-    @media (prefers-reduced-motion: reduce) {{
-      .pulse-dot, .shiny-text {{ animation: none; }}
-      .preset-btn, .btn-primary, .team-card {{ transition: none; }}
+    .bottom-actions {{ display: flex; align-items: center; gap: 10px; }}
+    .mini-action {{
+      border: 1px solid var(--line); background: var(--surface-subtle); border-radius: 5px;
+      padding: 4px 10px; font-size: 11.5px; font-weight: 600; color: var(--ink); cursor: pointer;
     }}
+    .mini-action:hover {{ background: var(--accent-soft); border-color: #7dd3fc; }}
   </style>
 </head>
 <body>
-  <div class="grain-layer" aria-hidden="true"></div>
-  <a class="skip-link" href="#simulator">Skip to simulator</a>
-
-  <nav class="topbar" aria-label="Primary navigation">
-    <div class="topbar-inner">
-      <a href="#" class="brand"><span class="pulse-dot"></span>SmartRide</a>
-      <div class="nav-right">
-        <div class="pill-nav" id="pill-nav">
-          <div class="pill-bg" id="pill-bg" aria-hidden="true"></div>
-          <a href="#simulator" class="pill-link is-active" data-sec="#simulator" onclick="scrollToId(event, '#simulator')">Live Simulator</a>
-          <a href="#benchmarks" class="pill-link" data-sec="#benchmarks" onclick="scrollToId(event, '#benchmarks')">Benchmarks &amp; XAI</a>
-          <a href="#diagnostics" class="pill-link" data-sec="#diagnostics" onclick="scrollToId(event, '#diagnostics')">Diagnostic Figures</a>
-          <a href="#team" class="pill-link" data-sec="#team" onclick="scrollToId(event, '#team')">Team</a>
-        </div>
-      </div>
-    </div>
-  </nav>
-
-  <section class="hero">
-    <div class="fluted-overlay" aria-hidden="true"></div>
-    <svg id="contour-bg" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g id="contour-group">
-        <path class="contour-path" stroke="rgba(212,163,115,0.22)" stroke-width="1.2" d="M-80 180 C 180 90, 380 290, 660 210 C 920 135, 1120 40, 1520 140" />
-        <path class="contour-path" stroke="rgba(224,122,95,0.20)" stroke-width="1.2" d="M-80 250 C 210 160, 420 350, 710 265 C 980 185, 1180 105, 1520 205" />
-        <path class="contour-path" stroke="rgba(212,163,115,0.16)" stroke-width="1.1" d="M-80 325 C 240 230, 460 410, 760 325 C 1030 245, 1220 180, 1520 275" />
-        <path class="contour-path" stroke="rgba(129,178,154,0.16)" stroke-width="1.1" d="M-80 410 C 270 315, 510 475, 810 390 C 1080 315, 1260 260, 1520 355" />
-        <path class="contour-path" stroke="rgba(224,122,95,0.15)" stroke-width="1.1" d="M-80 495 C 300 405, 560 545, 860 460 C 1120 385, 1300 340, 1520 435" />
-        <path class="contour-path" stroke="rgba(212,163,115,0.13)" stroke-width="1.0" d="M-80 580 C 330 495, 610 615, 910 535 C 1160 465, 1340 425, 1520 515" />
-        <path class="contour-path" stroke="rgba(212,163,115,0.18)" stroke-width="1.2" d="M880 790 C 920 560, 1080 440, 1240 480 C 1390 520, 1430 670, 1330 790" />
-        <path class="contour-path" stroke="rgba(224,122,95,0.16)" stroke-width="1.1" d="M960 790 C 990 610, 1110 515, 1230 545 C 1340 575, 1365 685, 1285 790" />
-        <path class="contour-path" stroke="rgba(129,178,154,0.15)" stroke-width="1.0" d="M160 -40 C 220 120, 130 220, 260 310 C 390 400, 560 310, 620 430" />
-      </g>
-    </svg>
-    <div class="hero-scrim" aria-hidden="true"></div>
-    <div class="container hero-grid">
-      <div>
-        <div class="eyebrow" translate="no"><span class="pulse-dot"></span>CSE 2793 · MLW 1 · Project 6 · Capital Bikeshare</div>
-        <h1 id="hero-h1" class="shiny-text">SmartRide Demand Intelligence</h1>
-        <p class="hero-sub">
-          Dual-component <span translate="no">XGBoost</span> (<span translate="no">casual + registered</span>),
-          causal short-term operational lags, and Conformalized Quantile Regression (<span translate="no">CQR</span>) intervals trained on 17,379 chronological hourly records.
-        </p>
-        <a href="#simulator" class="btn-primary magnetic" onclick="scrollToId(event, '#simulator')">Explore Live Simulator ↓</a>
+  <div class="studio-shell">
+    <!-- TOP STUDIO BAR -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-mark">SR</div>
+        <span class="exp-title">SmartRide: Bike Rental Demand Prediction (Compare Regimes &amp; Models)</span>
+        <span class="exp-badge" id="run-status-pill">Finished · R² 0.9474</span>
       </div>
 
-      <div class="hero-metrics">
-        <div class="hero-stat spotlight-card">
-          <div class="hero-stat-val" data-count="0.9474" data-decimals="4">0.9474</div>
-          <div class="hero-stat-lbl">Regime B Test R² (Causal Lags)</div>
-        </div>
-        <div class="hero-stat spotlight-card">
-          <div class="hero-stat-val" data-count="31.10" data-decimals="2">31.10</div>
-          <div class="hero-stat-lbl">Regime B Test MAE (bikes/hr)</div>
-        </div>
-        <div class="hero-stat spotlight-card">
-          <div class="hero-stat-val" data-count="40.08" data-decimals="2">40.08</div>
-          <div class="hero-stat-lbl">Best Regime A MAE (HistGB)</div>
-        </div>
-        <div class="hero-stat spotlight-card">
-          <div class="hero-stat-val" data-count="71.49" data-decimals="2" data-suffix="%">71.49%</div>
-          <div class="hero-stat-lbl">CQR Calibrated Interval Coverage</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <main class="container">
-    <!-- SECTION 1: LIVE SIMULATOR -->
-    <section id="simulator" class="section">
-      <div class="sec-head">
-        <div>
-          <div class="panel-title" style="margin-bottom:6px;">Interactive Inference Engine</div>
-          <h2 class="sec-title">Simulate Any Hour, Month &amp; Weather Regime</h2>
-        </div>
-        <div class="presets" aria-label="Scenario presets">
-          <button type="button" class="preset-btn magnetic" onclick="applyPreset(8, 3, 9, 1, 0, 1, 24, 55, 10)">8:00 Weekday Rush</button>
-          <button type="button" class="preset-btn magnetic" onclick="applyPreset(14, 3, 8, 0, 0, 1, 28, 48, 12)">14:00 Weekend Leisure</button>
-          <button type="button" class="preset-btn magnetic" onclick="applyPreset(17, 4, 10, 1, 0, 3, 14, 86, 22)">17:00 Rainy Commute</button>
-          <button type="button" class="preset-btn magnetic" onclick="applyPreset(2, 1, 1, 1, 0, 2, 6, 78, 14)">02:00 Winter Night</button>
-        </div>
+      <div class="pill-nav" id="pill-nav">
+        <div class="pill-bg" id="pill-bg" aria-hidden="true"></div>
+        <button type="button" class="pill-btn is-active" data-view="canvas" onclick="switchView('canvas', this)">Pipeline Canvas</button>
+        <button type="button" class="pill-btn" data-view="benchmarks" onclick="switchView('benchmarks', this)">Benchmarks &amp; XAI</button>
+        <button type="button" class="pill-btn" data-view="figures" onclick="switchView('figures', this)">Diagnostic Figures</button>
+        <button type="button" class="pill-btn" data-view="team" onclick="switchView('team', this)">Team (4)</button>
       </div>
 
-      <div class="workspace">
-        <section class="spotlight-card reveal" aria-label="Scenario Controls">
-          <h3 class="panel-title">Input Conditions</h3>
+      <div class="top-actions">
+        <button type="button" class="run-btn" id="run-pipeline-btn" onclick="animatePipelineExecution()">▶ Run Pipeline</button>
+      </div>
+    </header>
 
-          <div class="field">
-            <div class="field-head">
-              <label for="hr">Hour of Day</label>
-              <span class="val-readout" id="hr_v">08:00</span>
+    <!-- 3-PANE WORKBENCH -->
+    <div class="workbench">
+      <!-- LEFT ICON RAIL -->
+      <aside class="icon-rail" aria-label="Studio sections">
+        <button type="button" class="rail-btn is-active" title="Pipeline Canvas" onclick="switchViewByName('canvas')">❖</button>
+        <button type="button" class="rail-btn" title="Benchmarks & XAI" onclick="switchViewByName('benchmarks')">▤</button>
+        <button type="button" class="rail-btn" title="Diagnostic Figures" onclick="switchViewByName('figures')">◔</button>
+        <button type="button" class="rail-btn" title="Team Ownership" onclick="switchViewByName('team')">◈</button>
+      </aside>
+
+      <!-- LEFT MODULE PALETTE -->
+      <aside class="palette" aria-label="Pipeline module palette">
+        <input type="search" class="search-box" id="module-search" placeholder="Search pipeline modules…" oninput="filterPalette(this.value)" />
+
+        <div class="pal-group">Saved Dataset</div>
+        <button type="button" class="pal-item is-selected" data-node="n-data" onclick="selectNode('n-data')"><span>UCI hour.csv</span><span class="pal-tag">17,379</span></button>
+
+        <div class="pal-group">Data Transformation</div>
+        <button type="button" class="pal-item" data-node="n-split" onclick="selectNode('n-split')"><span>Chronological Split</span><span class="pal-tag">80/20</span></button>
+        <button type="button" class="pal-item" data-node="n-feat" onclick="selectNode('n-feat')"><span>Feature Engineering</span><span class="pal-tag">24 cols</span></button>
+
+        <div class="pal-group">Machine Learning Models</div>
+        <button type="button" class="pal-item" data-node="n-track-a" onclick="selectNode('n-track-a')"><span>XGB + HistGB Ensemble</span><span class="pal-tag">Regime A</span></button>
+        <button type="button" class="pal-item" data-node="n-track-b" onclick="selectNode('n-track-b')"><span>Decomposed + Lags</span><span class="pal-tag">Regime B</span></button>
+
+        <div class="pal-group">Scoring &amp; Calibration</div>
+        <button type="button" class="pal-item" data-node="n-score-a" onclick="selectNode('n-score-a')"><span>Efficiency &amp; Pareto</span><span class="pal-tag">2.55ms</span></button>
+        <button type="button" class="pal-item" data-node="n-score-b" onclick="selectNode('n-score-b')"><span>Conformal CQR</span><span class="pal-tag">71.5%</span></button>
+
+        <div class="pal-group">Evaluation &amp; Service</div>
+        <button type="button" class="pal-item" data-node="n-eval" onclick="selectNode('n-eval')"><span>Evaluate &amp; FastAPI</span><span class="pal-tag">R² 0.95</span></button>
+      </aside>
+
+      <!-- CENTER AREA (CANVAS + FULL VIEWS) -->
+      <main style="position:relative; min-height:0; overflow:hidden;">
+        <!-- VIEW 1: INTERACTIVE DAG CANVAS -->
+        <div id="view-canvas" class="canvas-view">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <div class="canvas-header">
+              <span class="canvas-pill">Drag any node · Click a node to inspect · Click ▶ Run Pipeline to animate flow</span>
+              <span class="canvas-pill" id="active-node-pill">Selected: UCI hour.csv</span>
             </div>
-            <input type="range" id="hr" name="hr" min="0" max="23" value="8" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+
+            <div class="canvas-stage" id="canvas-stage">
+              <svg class="wires-svg" id="wires-svg"></svg>
+
+              <div class="dag-node is-selected" id="n-data" style="left:295px; top:48px;">
+                <div class="node-top"><span class="node-kind">Dataset</span><span class="node-status">✓ Loaded</span></div>
+                <div class="node-title">UCI Bike Sharing (hour.csv)</div>
+                <div class="node-sub">17,379 rows × 17 cols · Zero nulls</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-split" style="left:295px; top:146px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Sanitizer</span><span class="node-status">✓ Leak-Free</span></div>
+                <div class="node-title">Chronological Split &amp; Guard</div>
+                <div class="node-sub">13,903 Dev / 3,476 Test · Drop casual/reg</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-feat" style="left:295px; top:246px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Transforms</span><span class="node-status">✓ 24+6 Cols</span></div>
+                <div class="node-title">Feature Engineering &amp; Scale</div>
+                <div class="node-sub">Sin/Cos cyclical, rush flags, weather, lags</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-track-a" style="left:90px; top:356px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Branch A</span><span class="node-status">✓ CV 46.36</span></div>
+                <div class="node-title">XGB + HistGB Ensemble</div>
+                <div class="node-sub">Calendar + Weather (Regime A · 10 models)</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-track-b" style="left:490px; top:356px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Branch B</span><span class="node-status">✓ R² 0.9474</span></div>
+                <div class="node-title">Decomposed + Causal Lags</div>
+                <div class="node-sub">log1p(casual) + log1p(reg) · Regime B</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-score-a" style="left:90px; top:466px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Score A</span><span class="node-status">✓ 40.08 MAE</span></div>
+                <div class="node-title">Efficiency &amp; Pareto Audit</div>
+                <div class="node-sub">HistGB 438 KB · XGB 2.55 ms/1k</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-score-b" style="left:490px; top:466px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Score B</span><span class="node-status">✓ CQR 71.5%</span></div>
+                <div class="node-title">Conformal CQR Intervals</div>
+                <div class="node-sub">P10–P90 calibrated (q_hat = 9.1)</div>
+                <div class="port-out"></div>
+              </div>
+
+              <div class="dag-node" id="n-eval" style="left:295px; top:574px;">
+                <div class="port-in"></div>
+                <div class="node-top"><span class="node-kind">Web Service</span><span class="node-status">✓ Live</span></div>
+                <div class="node-title">Evaluate Model &amp; FastAPI</div>
+                <div class="node-sub">MAE 31.10 · RMSE 50.56 · R² 0.9474</div>
+              </div>
+            </div>
+
+            <!-- MINIMAP + ZOOM CONTROLS -->
+            <div class="minimap-box">
+              <div class="minimap-title"><span>Mini Map</span><span id="zoom-label">100%</span></div>
+              <svg id="minimap-svg" viewBox="0 0 820 680" width="156" height="96" style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:4px;"></svg>
+              <div class="zoom-row">
+                <button type="button" class="zoom-btn" onclick="setZoom(zoomLevel - 0.1)">−</button>
+                <button type="button" class="zoom-btn" onclick="setZoom(1)">1:1</button>
+                <button type="button" class="zoom-btn" onclick="setZoom(zoomLevel + 0.1)">+</button>
+                <button type="button" class="zoom-btn" onclick="resetPositions()">Reset</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 2: BENCHMARKS & XAI -->
+        <div id="view-benchmarks" class="center-view">
+          <div class="card">
+            <h3>Strategy &amp; Regime Progression (Held-Out Chronological Test)</h3>
+            <table>
+              <thead><tr><th>Strategy</th><th class="num">MAE</th><th class="num">MSE</th><th class="num">RMSE</th><th class="num">R²</th></tr></thead>
+              <tbody>{comp_rows_html}</tbody>
+            </table>
+          </div>
+          <div class="card">
+            <h3>Full 10-Model Comparison (5-Fold TimeSeriesSplit CV + Held-Out Test)</h3>
+            <table>
+              <thead><tr><th>Model</th><th class="num">CV MAE</th><th class="num">Test MAE</th><th class="num">Test MSE</th><th class="num">Test RMSE</th><th class="num">Test R²</th></tr></thead>
+              <tbody>{model_rows_html}</tbody>
+            </table>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <h3>Compute &amp; Memory Efficiency</h3>
+              <table>
+                <thead><tr><th>Model</th><th class="num">MAE</th><th class="num">R²</th><th class="num">Latency</th><th class="num">Size</th></tr></thead>
+                <tbody>{eff_rows_html}</tbody>
+              </table>
+            </div>
+            <div class="card">
+              <h3>Feature Importance &amp; Ablation</h3>
+              {perm_html}
+              <table style="margin-top:14px;">
+                <thead><tr><th>Feature Variant</th><th class="num">CV MAE</th><th class="num">CV RMSE</th><th class="num">CV R²</th></tr></thead>
+                <tbody>{ablation_html}</tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VIEW 3: DIAGNOSTIC FIGURES -->
+        <div id="view-figures" class="center-view">
+          <div class="card">
+            <h3>Diagnostic Plot Explorer (15 Verified Figures)</h3>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px;">
+              <label for="fig-select" style="font-size:12.5px; font-weight:600;">Select Figure:</label>
+              <select id="fig-select" onchange="document.getElementById('fig-preview').src=this.value;" style="max-width:360px;">{fig_options_html}</select>
+            </div>
+            <img id="fig-preview" src="{first_fig}" alt="SmartRide Diagnostic Plot" style="width:100%; max-height:520px; object-fit:contain; border:1px solid var(--line); border-radius:8px; background:#fff;" />
+          </div>
+        </div>
+
+        <!-- VIEW 4: TEAM -->
+        <div id="view-team" class="center-view">
+          <div class="team-grid">
+            <article class="team-card">
+              <span class="m-badge">Member 01 · 25E102B55</span>
+              <h3 class="m-name decrypt-name" data-text="Swattik Bhattacharjee">Swattik Bhattacharjee</h3>
+              <div class="m-role">Data Audit, EDA &amp; Problem Framing</div>
+              <p style="font-size:13px; color:var(--ink-muted); margin:0;">Chronological dataset audit, attribute schema with dtypes, target mode/variance stats, and 6 EDA figures.</p>
+              <div class="m-tags"><span class="m-tag">src/eda.py</span><span class="m-tag">Ch. 1 &amp; Ch. 4</span></div>
+            </article>
+            <article class="team-card">
+              <span class="m-badge">Member 02 · 25E116D30</span>
+              <h3 class="m-name decrypt-name" data-text="Priti Pragya Pradhan">Priti Pragya Pradhan</h3>
+              <div class="m-role">Leak-Free Features &amp; Preprocessing</div>
+              <p style="font-size:13px; color:var(--ink-muted); margin:0;">Cyclical sin/cos encodings, behavioral commute flags, weather interactions, causal lags, and fold-local scaling.</p>
+              <div class="m-tags"><span class="m-tag">src/features.py</span><span class="m-tag">src/preprocessing.py</span><span class="m-tag">Ch. 3 &amp; Ch. 5</span></div>
+            </article>
+            <article class="team-card">
+              <span class="m-badge">Member 03 · 25E102B91</span>
+              <h3 class="m-name decrypt-name" data-text="Pratyush Biswal">Pratyush Biswal</h3>
+              <div class="m-role">Ensembles, Tuning &amp; Dual Regimes</div>
+              <p style="font-size:13px; color:var(--ink-muted); margin:0;">10-model benchmark, 5-fold TimeSeriesSplit CV, Grid/Random search, casual+registered decomposition, and Regime B.</p>
+              <div class="m-tags"><span class="m-tag">src/models.py</span><span class="m-tag">src/tuning.py</span><span class="m-tag">Ch. 2 &amp; Ch. 6</span></div>
+            </article>
+            <article class="team-card">
+              <span class="m-badge">Team Lead · 25E118A71</span>
+              <h3 class="m-name decrypt-name" data-text="Soumyajyoti Ranbir">Soumyajyoti Ranbir</h3>
+              <div class="m-role">Evaluation, CQR, Tests &amp; Live Studio</div>
+              <p style="font-size:13px; color:var(--ink-muted); margin:0;">MAE/MSE/RMSE/R² evaluation, efficiency Pareto, Conformalized Quantile Regression, unit tests, and ML Studio UI.</p>
+              <div class="m-tags"><span class="m-tag">src/evaluation.py</span><span class="m-tag">app.py</span><span class="m-tag">Ch. 7 &amp; Ch. 8</span></div>
+            </article>
+          </div>
+        </div>
+      </main>
+
+      <!-- RIGHT PROPERTIES & LIVE SIMULATOR INSPECTOR -->
+      <aside class="inspector" aria-label="Properties and Live Inference">
+        <div class="insp-head">
+          <h2 class="insp-title" id="insp-heading">Live Inference &amp; Properties</h2>
+          <span class="exp-badge" id="active-hour-tag">08:00</span>
+        </div>
+
+        <div class="insp-tabs">
+          <button type="button" class="itab is-active" id="itab-sim" onclick="switchInspector('sim')">Live Simulator</button>
+          <button type="button" class="itab" id="itab-props" onclick="switchInspector('props')">Node Details</button>
+        </div>
+
+        <!-- TAB A: LIVE SIMULATOR -->
+        <div id="insp-sim">
+          <div class="kpi-mini-grid" aria-live="polite">
+            <div class="kpi-mini">
+              <div class="lbl">Predicted Total</div>
+              <div class="num" id="total">—</div>
+              <div class="sub" id="interval">CQR: —</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="lbl">Registered</div>
+              <div class="num" id="registered" style="color:var(--emerald);">—</div>
+              <div class="sub" id="reg_share">—</div>
+            </div>
+            <div class="kpi-mini">
+              <div class="lbl">Casual</div>
+              <div class="num" id="casual" style="color:var(--accent);">—</div>
+              <div class="sub" id="cas_share">—</div>
+            </div>
           </div>
 
-          <div class="two-col-fields">
+          <div class="advisory" id="advisory-box"><span id="advisory">Loading forecast…</span></div>
+
+          <div class="chart-box">
+            <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:600; margin-bottom:6px;">
+              <span>24-Hour Conditional Profile (CQR Envelope)</span>
+              <span style="color:var(--accent);">● Selected Hour</span>
+            </div>
+            <svg class="curve-svg" id="day-svg" viewBox="0 0 370 140"></svg>
+          </div>
+
+          <div class="presets-mini">
+            <button type="button" class="preset-chip" onclick="applyPreset(8, 3, 9, 1, 0, 1, 24, 55, 10)">8:00 Rush</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(14, 3, 8, 0, 0, 1, 28, 48, 12)">14:00 Weekend</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(17, 4, 10, 1, 0, 3, 14, 86, 22)">17:00 Rain</button>
+            <button type="button" class="preset-chip" onclick="applyPreset(2, 1, 1, 1, 0, 2, 6, 78, 14)">02:00 Night</button>
+          </div>
+
+          <div class="field">
+            <div class="field-head"><label for="hr">Hour of Day</label><span class="val-readout" id="hr_v">08:00</span></div>
+            <input type="range" id="hr" min="0" max="23" value="8" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+          </div>
+          <div class="two-col">
             <div class="field">
               <div class="field-head"><label for="season">Season</label></div>
-              <select id="season" name="season" onchange="onInputChange(true)">
-                <option value="1">Winter</option>
-                <option value="2">Spring</option>
-                <option value="3" selected>Summer</option>
-                <option value="4">Fall</option>
+              <select id="season" onchange="onInputChange(true)">
+                <option value="1">Winter</option><option value="2">Spring</option>
+                <option value="3" selected>Summer</option><option value="4">Fall</option>
               </select>
             </div>
             <div class="field">
               <div class="field-head"><label for="mnth">Month</label></div>
-              <select id="mnth" name="mnth" onchange="onInputChange(true)">
+              <select id="mnth" onchange="onInputChange(true)">
                 <option value="1">Jan</option><option value="2">Feb</option><option value="3">Mar</option>
                 <option value="4">Apr</option><option value="5">May</option><option value="6">Jun</option>
                 <option value="7">Jul</option><option value="8">Aug</option><option value="9" selected>Sep</option>
@@ -656,451 +812,354 @@ def dashboard():
               </select>
             </div>
           </div>
-
-          <div class="two-col-fields">
+          <div class="two-col">
             <div class="field">
               <div class="field-head"><label for="workingday">Day Type</label></div>
-              <select id="workingday" name="workingday" onchange="onInputChange(true)">
-                <option value="1" selected>Working Day</option>
-                <option value="0">Weekend</option>
+              <select id="workingday" onchange="onInputChange(true)">
+                <option value="1" selected>Working Day</option><option value="0">Weekend</option>
               </select>
             </div>
             <div class="field">
-              <div class="field-head"><label for="holiday">Public Holiday</label></div>
-              <select id="holiday" name="holiday" onchange="onInputChange(true)">
-                <option value="0" selected>No</option>
-                <option value="1">Yes (Holiday)</option>
+              <div class="field-head"><label for="holiday">Holiday</label></div>
+              <select id="holiday" onchange="onInputChange(true)">
+                <option value="0" selected>No</option><option value="1">Yes</option>
               </select>
             </div>
           </div>
-
           <div class="field">
-            <div class="field-head"><label for="weathersit">Weather Situation</label></div>
-            <select id="weathersit" name="weathersit" onchange="onInputChange(true)">
+            <div class="field-head"><label for="weathersit">Weather</label></div>
+            <select id="weathersit" onchange="onInputChange(true)">
               <option value="1" selected>1 — Clear / Few Clouds</option>
               <option value="2">2 — Mist / Cloudy</option>
               <option value="3">3 — Light Rain / Snow</option>
               <option value="4">4 — Heavy Rain / Fog</option>
             </select>
           </div>
-
           <div class="field">
-            <div class="field-head">
-              <label for="temp_c">Ambient Temperature</label>
-              <span class="val-readout" id="temp_v">25°C</span>
-            </div>
-            <input type="range" id="temp_c" name="temp_c" min="0" max="40" value="25" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+            <div class="field-head"><label for="temp_c">Temperature</label><span class="val-readout" id="temp_v">25°C</span></div>
+            <input type="range" id="temp_c" min="0" max="40" value="25" oninput="onInputChange(false)" onchange="onInputChange(true)" />
           </div>
-
           <div class="field">
-            <div class="field-head">
-              <label for="hum_pct">Relative Humidity</label>
-              <span class="val-readout" id="hum_v">55%</span>
-            </div>
-            <input type="range" id="hum_pct" name="hum_pct" min="10" max="100" value="55" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+            <div class="field-head"><label for="hum_pct">Humidity</label><span class="val-readout" id="hum_v">55%</span></div>
+            <input type="range" id="hum_pct" min="10" max="100" value="55" oninput="onInputChange(false)" onchange="onInputChange(true)" />
           </div>
-
           <div class="field">
-            <div class="field-head">
-              <label for="wind_kmh">Wind Speed</label>
-              <span class="val-readout" id="wind_v">12 km/h</span>
-            </div>
-            <input type="range" id="wind_kmh" name="wind_kmh" min="0" max="50" value="12" oninput="onInputChange(false)" onchange="onInputChange(true)" />
+            <div class="field-head"><label for="wind_kmh">Wind Speed</label><span class="val-readout" id="wind_v">12 km/h</span></div>
+            <input type="range" id="wind_kmh" min="0" max="50" value="12" oninput="onInputChange(false)" onchange="onInputChange(true)" />
           </div>
-        </section>
-
-        <section class="spotlight-card reveal" aria-label="Forecast Output" aria-live="polite">
-          <h3 class="panel-title">Predicted Demand &amp; 24-Hour CQR Envelope</h3>
-
-          <div class="kpi-grid">
-            <div class="kpi-card">
-              <div class="kpi-label">Total Hourly Demand</div>
-              <div class="kpi-num" id="total">—</div>
-              <div class="kpi-sub" id="interval">80% CQR Interval: —</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Registered Commuters</div>
-              <div class="kpi-num" id="registered" style="color:var(--sage);">—</div>
-              <div class="kpi-sub" id="reg_share">—</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-label">Casual Riders</div>
-              <div class="kpi-num" id="casual" style="color:var(--copper);">—</div>
-              <div class="kpi-sub" id="cas_share">—</div>
-            </div>
-          </div>
-
-          <div class="advisory" id="advisory-box">
-            <span id="advisory">Loading forecast…</span>
-            <span class="val-readout" id="active-hour-tag">Hour 08:00</span>
-          </div>
-
-          <div class="chart-box">
-            <div class="chart-head">
-              <span class="chart-title">24-Hour Conditional Demand Profile</span>
-              <div class="legend">
-                <span><span class="dot" style="background:var(--gold);"></span>Predicted <span translate="no">cnt</span></span>
-                <span><span class="dot" style="background:rgba(212,163,115,0.35);"></span>80% CQR Band</span>
-                <span><span class="dot" style="background:var(--copper);"></span>Selected Hour</span>
-              </div>
-            </div>
-            <svg id="day-svg" viewBox="0 0 760 235" role="img" aria-label="24-hour predicted bike rental demand curve"></svg>
-          </div>
-        </section>
-      </div>
-    </section>
-
-    <!-- SECTION 2: BENCHMARKS, ABLATION, EXPLAINABILITY -->
-    <section id="benchmarks" class="section">
-      <div class="sec-head">
-        <div>
-          <div class="panel-title" style="margin-bottom:6px;">Empirical Evidence &amp; Model Interpretability</div>
-          <h2 class="sec-title">Benchmarks, Feature Attribution &amp; Calibration</h2>
         </div>
-      </div>
 
-      <div class="analytics-grid">
-        <section class="spotlight-card reveal">
-          <h3 class="panel-title">Strategy &amp; Regime Progression (Held-Out Chronological Test)</h3>
-          <table>
-            <thead>
-              <tr><th>Strategy</th><th class="num">MAE</th><th class="num">MSE</th><th class="num">RMSE</th><th class="num">R²</th></tr>
-            </thead>
-            <tbody>{comp_rows_html}</tbody>
-          </table>
-        </section>
-
-        <section class="spotlight-card reveal">
-          <h3 class="panel-title">Permutation Feature Importance (Held-Out MAE Increase)</h3>
-          {perm_html}
-        </section>
-      </div>
-
-      <div class="tables-grid">
-        <section class="spotlight-card reveal">
-          <h3 class="panel-title">Accuracy vs. Compute &amp; Memory Efficiency</h3>
-          <table>
-            <thead>
-              <tr><th>Model</th><th class="num">MAE</th><th class="num">R²</th><th class="num">Train</th><th class="num">Latency</th><th class="num">Size</th></tr>
-            </thead>
-            <tbody>{eff_rows_html}</tbody>
-          </table>
-        </section>
-
-        <div style="display:grid; gap:20px;">
-          <section class="spotlight-card reveal">
-            <h3 class="panel-title">Feature Engineering &amp; SelectKBest Ablation (5-Fold CV)</h3>
+        <!-- TAB B: SELECTED NODE PROPERTIES -->
+        <div id="insp-props" style="display:none;">
+          <div id="node-detail-body" style="font-size:12.5px; color:var(--ink-muted);"></div>
+          <div class="card" style="margin-top:12px; padding:12px;">
+            <h3>CQR Uncertainty Calibration</h3>
             <table>
-              <thead>
-                <tr><th>Feature Variant</th><th class="num">CV MAE</th><th class="num">CV RMSE</th><th class="num">CV R²</th></tr>
-              </thead>
-              <tbody>{ablation_html}</tbody>
-            </table>
-          </section>
-
-          <section class="spotlight-card reveal">
-            <h3 class="panel-title">Uncertainty Calibration (Raw Quantile vs. Conformal CQR)</h3>
-            <table>
-              <thead>
-                <tr><th>Method</th><th class="num">Coverage</th><th class="num">Width</th><th class="num">P50 R²</th></tr>
-              </thead>
+              <thead><tr><th>Method</th><th class="num">Coverage</th><th class="num">Width</th><th class="num">P50 R²</th></tr></thead>
               <tbody>{uq_html}</tbody>
             </table>
-          </section>
+          </div>
         </div>
+      </aside>
+    </div>
+
+    <!-- BOTTOM STUDIO ACTION BAR -->
+    <footer class="bottombar">
+      <span>CSE 2793 MLW 1 · SmartRide Studio · UCI Bike Sharing (17,379 rows) · Seed 42</span>
+      <div class="bottom-actions">
+        <button type="button" class="mini-action" onclick="animatePipelineExecution()">▶ Replay Data Flow</button>
+        <button type="button" class="mini-action" onclick="switchViewByName('benchmarks')">View Full Metrics</button>
+        <button type="button" class="mini-action" onclick="switchViewByName('team')">Team Ownership</button>
       </div>
-    </section>
+    </footer>
+  </div>
 
-    <!-- SECTION 3: DIAGNOSTIC FIGURES VIEWER -->
-    <section id="diagnostics" class="section">
-      <div class="sec-head">
-        <div>
-          <div class="panel-title" style="margin-bottom:6px;">Generated Visual Artifacts (15 Figures)</div>
-          <h2 class="sec-title">Interactive Diagnostic Figure Explorer</h2>
-        </div>
-        <div class="gallery-controls">
-          <label for="fig-select" style="font-size:13px; color:var(--ink-muted);">Select Figure:</label>
-          <select id="fig-select" onchange="document.getElementById('fig-preview').src = this.value;" style="width:auto; min-width:300px;">
-            {fig_options_html}
-          </select>
-        </div>
-      </div>
-      <div class="spotlight-card reveal">
-        <img id="fig-preview" class="gallery-img" src="{first_fig}" alt="Selected SmartRide diagnostic chart" />
-      </div>
-    </section>
-
-    <!-- SECTION 4: TEAM SHOWCASE WITH REACTBITS DECRYPTEDTEXT + 3D TILT -->
-    <section id="team" class="section">
-      <div class="sec-head">
-        <div>
-          <div class="panel-title" style="margin-bottom:6px;">CSE 2793 · Machine Learning Workshop 1</div>
-          <h2 class="sec-title">Project Contributors &amp; Module Ownership</h2>
-        </div>
-      </div>
-
-      <div class="team-grid">
-        <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Member 01 · 25E102B55</span>
-          <h3 class="member-name decrypt-name" data-text="Swattik Bhattacharjee">Swattik Bhattacharjee</h3>
-          <div class="member-role">Data Audit, EDA &amp; Problem Framing</div>
-          <p class="member-detail">Chronological data audit, attribute schema with dtypes, target mode/variance stats, and 6 EDA visualizations.</p>
-          <div class="member-tags"><span class="m-tag" translate="no">src/eda.py</span><span class="m-tag">Ch. 1 &amp; Ch. 4</span></div>
-        </article>
-
-        <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Member 02 · 25E116D30</span>
-          <h3 class="member-name decrypt-name" data-text="Priti Pragya Pradhan">Priti Pragya Pradhan</h3>
-          <div class="member-role">Leak-Free Features &amp; Preprocessing</div>
-          <p class="member-detail">Sin/cos cyclical encodings, behavioral commute flags, weather interactions, causal lags, and fold-local scaling.</p>
-          <div class="member-tags"><span class="m-tag" translate="no">src/features.py</span><span class="m-tag" translate="no">src/preprocessing.py</span><span class="m-tag">Ch. 3 &amp; Ch. 5</span></div>
-        </article>
-
-        <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Member 03 · 25E102B91</span>
-          <h3 class="member-name decrypt-name" data-text="Pratyush Biswal">Pratyush Biswal</h3>
-          <div class="member-role">Ensembles, Tuning &amp; Dual Regimes</div>
-          <p class="member-detail">10-model benchmark, 5-fold TimeSeriesSplit CV, Grid/Random search, casual+registered decomposition, and Regime B.</p>
-          <div class="member-tags"><span class="m-tag" translate="no">src/models.py</span><span class="m-tag" translate="no">src/tuning.py</span><span class="m-tag">Ch. 2 &amp; Ch. 6</span></div>
-        </article>
-
-        <article class="spotlight-card team-card reveal">
-          <span class="member-badge">Team Lead · 25E118A71</span>
-          <h3 class="member-name decrypt-name" data-text="Soumyajyoti Ranbir">Soumyajyoti Ranbir</h3>
-          <h3 class="member-role" style="margin-top:0;">Evaluation, CQR, Tests &amp; Live App</h3>
-          <p class="member-detail">MAE/MSE/RMSE/R² evaluation, efficiency Pareto, Conformalized Quantile Regression, unit tests, and FastAPI UI.</p>
-          <div class="member-tags"><span class="m-tag" translate="no">src/evaluation.py</span><span class="m-tag" translate="no">app.py</span><span class="m-tag">Ch. 7 &amp; Ch. 8</span></div>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <span>SmartRide · CSE 2793 Machine Learning Workshop 1 · ITER, Siksha ‘O’ Anusandhan</span>
-    <span>UCI Bike Sharing Dataset (17,379 hourly records) · Reproducible Seed 42</span>
-  </footer>
-
-  <!-- Animation Libraries (GSAP + ScrollTrigger + Lenis) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-  <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-
 <script>
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-let lenisInstance = null;
+let zoomLevel = 1.0;
 let cachedCurve = null;
 let currentTotals = {{ total: 0, reg: 0, cas: 0 }};
 
-// 1. Lenis smooth inertia scroll
-if (!prefersReduced && window.Lenis) {{
-  lenisInstance = new Lenis({{ duration: 1.15, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)) }});
-  if (window.gsap && window.ScrollTrigger) {{
-    lenisInstance.on('scroll', ScrollTrigger.update);
-    gsap.ticker.add(time => lenisInstance.raf(time * 1000));
-    gsap.ticker.lagSmoothing(0);
-  }} else {{
-    function raf(time) {{ lenisInstance.raf(time); requestAnimationFrame(raf); }}
-    requestAnimationFrame(raf);
-  }}
-}}
+const EDGES = [
+  ['n-data', 'n-split'],
+  ['n-split', 'n-feat'],
+  ['n-feat', 'n-track-a'],
+  ['n-feat', 'n-track-b'],
+  ['n-track-a', 'n-score-a'],
+  ['n-track-b', 'n-score-b'],
+  ['n-score-a', 'n-eval'],
+  ['n-score-b', 'n-eval'],
+];
 
-function scrollToId(e, sel) {{
-  e.preventDefault();
-  if (lenisInstance) lenisInstance.scrollTo(sel, {{ offset: -70 }});
-  else document.querySelector(sel).scrollIntoView({{ behavior: 'smooth' }});
-}}
+const DEFAULT_POS = {{
+  'n-data': {{ left: 295, top: 48 }},
+  'n-split': {{ left: 295, top: 146 }},
+  'n-feat': {{ left: 295, top: 246 }},
+  'n-track-a': {{ left: 90, top: 356 }},
+  'n-track-b': {{ left: 490, top: 356 }},
+  'n-score-a': {{ left: 90, top: 466 }},
+  'n-score-b': {{ left: 490, top: 466 }},
+  'n-eval': {{ left: 295, top: 574 }},
+}};
 
-// ReactBits PillNav Sliding Indicator + ScrollSpy
-(function initPillNav() {{
+const NODE_DETAILS = {{
+  'n-data': {{
+    title: 'UCI Bike Sharing (hour.csv)',
+    desc: '17,379 hourly observations (2011–2012, Capital Bikeshare Washington D.C.). Zero missing values, zero duplicates. Target cnt = casual + registered (mean 189.46, median 142, mode 5, std 181.39).',
+    owner: 'Swattik Bhattacharjee (25E102B55) · src/eda.py'
+  }},
+  'n-split': {{
+    title: 'Chronological Split & Leakage Guard',
+    desc: 'Sorted by (dteday, hr, instant). Excludes instant, dteday, casual, and registered from predictors to prevent target leakage. First 80% (13,903 rows) development; final 20% (3,476 rows) held-out future test.',
+    owner: 'Priti Pragya Pradhan (25E116D30) · src/preprocessing.py'
+  }},
+  'n-feat': {{
+    title: 'Feature Engineering & Scaling',
+    desc: 'Builds 24 Regime-A predictors (sin/cos cyclical hr/weekday/mnth, is_weekend, is_rush_hour, time_period, temp*hum, temp*wind, temp_feel_gap) + 6 strictly causal past demand lags (Regime B). StandardScaler + OneHotEncoder fitted fold-locally.',
+    owner: 'Priti Pragya Pradhan (25E116D30) · src/features.py'
+  }},
+  'n-track-a': {{
+    title: 'Branch A: XGB + HistGB Ensemble',
+    desc: 'Benchmarks 10 models on 5-fold TimeSeriesSplit CV (Dummy, Linear, Ridge, DT, RF, GB, XGBoost, Tuned XGBoost, HistGB, MLP, Ensemble). Ensemble (XGB + HistGB) wins CV (MAE 46.36); HistGB hits Test MAE 40.08, R² 0.9187.',
+    owner: 'Pratyush Biswal (25E102B91) · src/models.py & src/tuning.py'
+  }},
+  'n-track-b': {{
+    title: 'Branch B: Decomposed + Causal Lags',
+    desc: 'Models log1p(casual) and log1p(registered) separately, lifting Regime A R² to 0.9112. Adding strictly past operational lags (lag_1h, lag_2h, lag_24h, rolling 3h/24h) reduces error to MAE 31.10, RMSE 50.56, R² 0.9474.',
+    owner: 'Pratyush Biswal (25E102B91) · src/advanced_modeling.py'
+  }},
+  'n-score-a': {{
+    title: 'Efficiency & Pareto Audit',
+    desc: 'Benchmarks latency & serialized footprint: XGBoost runs in 2.55 ms per 1,000 predictions at 261.5 KB (82× smaller and 7.5× faster than Random Forest at 21,489 KB).',
+    owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/advanced_modeling.py'
+  }},
+  'n-score-b': {{
+    title: 'Conformalized Quantile Regression (CQR)',
+    desc: 'Calibrates HistGradientBoosting quantile models (P10, P50, P90) on the chronological dev calibration slice (q_hat = 9.1), lifting empirical 80%-interval coverage from 57.62% to 71.49%.',
+    owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/advanced_modeling.py'
+  }},
+  'n-eval': {{
+    title: 'Evaluate Model & Live FastAPI Service',
+    desc: 'Computes full MAE, MSE, RMSE, R², permutation importance, hourly/seasonal error profiles, 15 PNG diagnostics, 5 passing unit tests, and serves real-time inference via FastAPI.',
+    owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/evaluation.py & app.py'
+  }},
+}};
+
+// 1. PillNav sliding background
+function movePill(btn, immediate) {{
   const nav = document.getElementById('pill-nav');
   const bg = document.getElementById('pill-bg');
-  const links = Array.from(document.querySelectorAll('.pill-link'));
-  if (!nav || !bg || !links.length) return;
-
-  let activeLink = links[0];
-
-  function movePill(target, immediate) {{
-    const navRect = nav.getBoundingClientRect();
-    const r = target.getBoundingClientRect();
-    const x = r.left - navRect.left - 4;
-    const w = r.width;
-    links.forEach(l => l.classList.toggle('is-active', l === target));
-    if (immediate || prefersReduced || !window.gsap) {{
-      bg.style.transform = `translateX(${{x}}px)`;
-      bg.style.width = `${{w}}px`;
-    }} else {{
-      gsap.to(bg, {{ x, width: w, duration: 0.36, ease: 'power3.out', overwrite: 'auto' }});
-    }}
+  if (!nav || !bg || !btn) return;
+  const nr = nav.getBoundingClientRect();
+  const br = btn.getBoundingClientRect();
+  const x = br.left - nr.left - 3;
+  const w = br.width;
+  document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+  if (immediate || prefersReduced || !window.gsap) {{
+    bg.style.transform = `translateX(${{x}}px)`; bg.style.width = `${{w}}px`;
+  }} else {{
+    gsap.to(bg, {{ x, width: w, duration: 0.3, ease: 'power3.out', overwrite: 'auto' }});
   }}
+}}
 
-  links.forEach(link => {{
-    link.addEventListener('mouseenter', () => movePill(link, false));
-    link.addEventListener('click', () => {{ activeLink = link; movePill(link, false); }});
+function switchView(name, btn) {{
+  movePill(btn, false);
+  const canvasView = document.getElementById('view-canvas');
+  canvasView.classList.toggle('is-hidden', name !== 'canvas');
+  ['benchmarks', 'figures', 'team'].forEach(v => {{
+    document.getElementById('view-' + v).classList.toggle('is-open', v === name);
   }});
-  nav.addEventListener('mouseleave', () => movePill(activeLink, false));
-  window.addEventListener('resize', () => movePill(activeLink, true));
-  requestAnimationFrame(() => movePill(activeLink, true));
-
-  // Sync active pill on scroll
-  const secIds = ['#simulator', '#benchmarks', '#diagnostics', '#team'];
-  window.addEventListener('scroll', () => {{
-    const scrollPos = window.scrollY + 140;
-    let current = links[0];
-    secIds.forEach((id, idx) => {{
-      const el = document.querySelector(id);
-      if (el && el.offsetTop <= scrollPos) current = links[idx];
-    }});
-    if (current !== activeLink) {{
-      activeLink = current;
-      if (!nav.matches(':hover')) movePill(activeLink, false);
-    }}
-  }}, {{ passive: true }});
-}})();
-
-// 2. GSAP-Powered Topographic Contour Lines + 60fps quickTo Mouse Parallax
-if (!prefersReduced && window.gsap) {{
-  const contours = gsap.utils.toArray('.contour-path');
-  contours.forEach(p => {{
-    const len = p.getTotalLength();
-    gsap.set(p, {{ strokeDasharray: len, strokeDashoffset: len }});
+  document.querySelectorAll('.rail-btn').forEach((rb, i) => {{
+    rb.classList.toggle('is-active', ['canvas', 'benchmarks', 'figures', 'team'][i] === name);
   }});
-  gsap.to(contours, {{
-    strokeDashoffset: 0,
-    duration: 1.9,
-    stagger: 0.08,
-    ease: 'power2.out'
+  if (name === 'team') {{
+    document.querySelectorAll('.decrypt-name').forEach((el, i) => setTimeout(() => scrambleText(el), i * 110));
+  }}
+  if (name === 'canvas') requestAnimationFrame(drawWires);
+}}
+
+function switchViewByName(name) {{
+  const btn = document.querySelector(`.pill-btn[data-view="${{name}}"]`);
+  if (btn) switchView(name, btn);
+}}
+
+function switchInspector(tab) {{
+  document.getElementById('itab-sim').classList.toggle('is-active', tab === 'sim');
+  document.getElementById('itab-props').classList.toggle('is-active', tab === 'props');
+  document.getElementById('insp-sim').style.display = tab === 'sim' ? 'block' : 'none';
+  document.getElementById('insp-props').style.display = tab === 'props' ? 'block' : 'none';
+}}
+
+// 2. Draw Bezier wires + traveling GSAP pulses + MiniMap
+let pulseTweens = [];
+function drawWires() {{
+  const svg = document.getElementById('wires-svg');
+  const mini = document.getElementById('minimap-svg');
+  if (!svg) return;
+  pulseTweens.forEach(t => t.kill());
+  pulseTweens = [];
+  let pathsHtml = '';
+  let miniHtml = '';
+
+  EDGES.forEach(([fromId, toId], idx) => {{
+    const a = document.getElementById(fromId);
+    const b = document.getElementById(toId);
+    if (!a || !b) return;
+    const x1 = a.offsetLeft + a.offsetWidth / 2;
+    const y1 = a.offsetTop + a.offsetHeight;
+    const x2 = b.offsetLeft + b.offsetWidth / 2;
+    const y2 = b.offsetTop;
+    const cy = (y1 + y2) / 2;
+    const d = `M ${{x1}} ${{y1}} C ${{x1}} ${{cy}}, ${{x2}} ${{cy}}, ${{x2}} ${{y2}}`;
+    pathsHtml += `<path id="wire-${{idx}}" class="wire-path" d="${{d}}" />`;
+    if (!prefersReduced) pathsHtml += `<circle id="pulse-${{idx}}" class="wire-pulse" r="3.5" cx="${{x1}}" cy="${{y1}}" />`;
+    miniHtml += `<path d="${{d}}" fill="none" stroke="#94a3b8" stroke-width="3" />`;
   }});
 
-  // Subtle compositor-only mouse parallax on contour map
-  const xTo = gsap.quickTo('#contour-group', 'x', {{ duration: 0.9, ease: 'power3.out' }});
-  const yTo = gsap.quickTo('#contour-group', 'y', {{ duration: 0.9, ease: 'power3.out' }});
-  document.querySelector('.hero').addEventListener('mousemove', e => {{
-    const nx = (e.clientX / window.innerWidth - 0.5) * -22;
-    const ny = (e.clientY / window.innerHeight - 0.5) * -14;
-    xTo(nx);
-    yTo(ny);
-  }}, {{ passive: true }});
+  Object.keys(DEFAULT_POS).forEach(id => {{
+    const el = document.getElementById(id);
+    if (!el) return;
+    const sel = el.classList.contains('is-selected');
+    miniHtml += `<rect x="${{el.offsetLeft}}" y="${{el.offsetTop}}" width="${{el.offsetWidth}}" height="${{el.offsetHeight}}" rx="10" fill="${{sel ? '#0284c7' : '#cbd5e1'}}" />`;
+  }});
 
-  if (window.ScrollTrigger) {{
-    gsap.to('#contour-bg', {{
-      yPercent: 10,
-      ease: 'none',
-      scrollTrigger: {{ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8 }}
+  svg.innerHTML = pathsHtml;
+  if (mini) mini.innerHTML = miniHtml;
+
+  if (!prefersReduced && window.gsap) {{
+    EDGES.forEach((_, idx) => {{
+      const path = document.getElementById(`wire-${{idx}}`);
+      const dot = document.getElementById(`pulse-${{idx}}`);
+      if (!path || !dot || !path.getTotalLength) return;
+      const len = path.getTotalLength();
+      const obj = {{ t: 0 }};
+      const tw = gsap.to(obj, {{
+        t: 1, duration: 1.9 + (idx % 3) * 0.25, repeat: -1, ease: 'none', delay: idx * 0.18,
+        onUpdate: () => {{
+          const pt = path.getPointAtLength(obj.t * len);
+          dot.setAttribute('cx', pt.x.toFixed(1));
+          dot.setAttribute('cy', pt.y.toFixed(1));
+        }}
+      }});
+      pulseTweens.push(tw);
     }});
   }}
 }}
 
-// 3. ReactBits SpotlightCards + 3D Tilt on Team Cards + Magnetic Buttons
-document.querySelectorAll('.spotlight-card').forEach(card => {{
-  card.addEventListener('mousemove', e => {{
-    const r = card.getBoundingClientRect();
-    card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-    card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+// 3. Draggable DAG Nodes + Selection
+function selectNode(id) {{
+  document.querySelectorAll('.dag-node').forEach(n => n.classList.toggle('is-selected', n.id === id));
+  document.querySelectorAll('.pal-item').forEach(p => p.classList.toggle('is-selected', p.dataset.node === id));
+  const info = NODE_DETAILS[id];
+  if (info) {{
+    document.getElementById('active-node-pill').textContent = 'Selected: ' + info.title;
+    document.getElementById('node-detail-body').innerHTML =
+      `<h4 style="margin:0 0 6px; color:var(--ink); font-size:14px;">${{info.title}}</h4>` +
+      `<p style="margin:0 0 8px; line-height:1.5;">${{info.desc}}</p>` +
+      `<div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--rail); background:var(--accent-soft); padding:6px 8px; border-radius:6px;">Owner: ${{info.owner}}</div>`;
+  }}
+  drawWires();
+  if (id !== 'n-eval') switchInspector('props');
+  else switchInspector('sim');
+}}
+
+document.querySelectorAll('.dag-node').forEach(node => {{
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0, moved = false;
+  node.addEventListener('mousedown', e => {{
+    dragging = true; moved = false;
+    sx = e.clientX; sy = e.clientY;
+    ox = node.offsetLeft; oy = node.offsetTop;
+    node.style.zIndex = 20;
+  }});
+  window.addEventListener('mousemove', e => {{
+    if (!dragging) return;
+    const dx = (e.clientX - sx) / zoomLevel;
+    const dy = (e.clientY - sy) / zoomLevel;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) moved = true;
+    node.style.left = Math.max(12, ox + dx) + 'px';
+    node.style.top = Math.max(44, oy + dy) + 'px';
+    drawWires();
+  }});
+  window.addEventListener('mouseup', () => {{
+    if (!dragging) return;
+    dragging = false;
+    node.style.zIndex = '';
+    if (!moved) selectNode(node.id);
   }});
 }});
 
-if (!prefersReduced) {{
-  document.querySelectorAll('.team-card').forEach(card => {{
-    card.addEventListener('mousemove', e => {{
-      const r = card.getBoundingClientRect();
-      const rx = ((e.clientY - r.top) / r.height - 0.5) * -7;
-      const ry = ((e.clientX - r.left) / r.width - 0.5) * 7;
-      card.style.transform = `perspective(700px) rotateX(${{rx.toFixed(2)}}deg) rotateY(${{ry.toFixed(2)}}deg) translateY(-3px)`;
-    }});
-    card.addEventListener('mouseleave', () => {{ card.style.transform = ''; }});
-  }});
+function setZoom(val) {{
+  zoomLevel = Math.max(0.65, Math.min(1.25, val));
+  document.getElementById('canvas-stage').style.transform = `scale(${{zoomLevel}})`;
+  document.getElementById('zoom-label').textContent = Math.round(zoomLevel * 100) + '%';
+}}
 
-  document.querySelectorAll('.magnetic').forEach(btn => {{
-    btn.addEventListener('mousemove', e => {{
-      const r = btn.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width / 2)) * 0.16;
-      const dy = (e.clientY - (r.top + r.height / 2)) * 0.2;
-      btn.style.transform = `translate(${{dx.toFixed(1)}}px, ${{dy.toFixed(1)}}px)`;
-    }});
-    btn.addEventListener('mouseleave', () => {{ btn.style.transform = ''; }});
+function resetPositions() {{
+  Object.entries(DEFAULT_POS).forEach(([id, pos]) => {{
+    const el = document.getElementById(id);
+    if (el) {{ el.style.left = pos.left + 'px'; el.style.top = pos.top + 'px'; }}
+  }});
+  setZoom(1.0);
+  drawWires();
+}}
+
+function filterPalette(query) {{
+  const q = query.trim().toLowerCase();
+  document.querySelectorAll('.pal-item').forEach(btn => {{
+    btn.style.display = btn.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
   }});
 }}
 
-// 4. ReactBits DecryptedText Scramble Animation for Team Names
+// 4. Sequential 'Run Pipeline' Wave Animation
+function animatePipelineExecution() {{
+  switchViewByName('canvas');
+  if (prefersReduced || !window.gsap) return;
+  const order = ['n-data', 'n-split', 'n-feat', 'n-track-a', 'n-track-b', 'n-score-a', 'n-score-b', 'n-eval'];
+  const pill = document.getElementById('run-status-pill');
+  pill.textContent = 'Running Pipeline…';
+  pill.style.background = '#fef3c7';
+  pill.style.color = '#92400e';
+
+  const tl = gsap.timeline({{
+    onComplete: () => {{
+      pill.textContent = 'Finished · R² 0.9474';
+      pill.style.background = '#d1fae5';
+      pill.style.color = '#059669';
+      document.querySelectorAll('.wire-path').forEach(w => w.classList.remove('is-active'));
+    }}
+  }});
+
+  order.forEach((id, idx) => {{
+    const el = document.getElementById(id);
+    tl.call(() => {{
+      el.classList.add('is-running');
+      selectNode(id);
+      document.querySelectorAll('.wire-path').forEach((w, wi) => w.classList.toggle('is-active', wi <= idx));
+    }})
+    .fromTo(el, {{ scale: 0.97 }}, {{ scale: 1.03, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' }})
+    .call(() => el.classList.remove('is-running'));
+  }});
+}}
+
+// 5. ReactBits DecryptedText for Team Names
 function scrambleText(el) {{
   if (prefersReduced) return;
   const target = el.dataset.text || el.textContent;
-  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#@&*';
+  const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
   let iter = 0;
   clearInterval(el._timer);
   el._timer = setInterval(() => {{
     el.textContent = target.split('').map((ch, idx) => {{
       if (ch === ' ') return ' ';
-      if (idx < iter) return target[idx];
-      return glyphs[Math.floor(Math.random() * glyphs.length)];
+      return idx < iter ? target[idx] : glyphs[Math.floor(Math.random() * glyphs.length)];
     }}).join('');
     if (iter >= target.length) clearInterval(el._timer);
-    iter += 0.55;
-  }}, 24);
+    iter += 0.6;
+  }}, 22);
 }}
 
-document.querySelectorAll('.team-card').forEach(card => {{
-  const nameEl = card.querySelector('.decrypt-name');
-  if (nameEl) card.addEventListener('mouseenter', () => scrambleText(nameEl));
-}});
-
-// 5. GSAP Hero SplitText, CountUp, Importance Bars & ScrollTrigger Reveals
-if (!prefersReduced && window.gsap) {{
-  gsap.registerPlugin(ScrollTrigger);
-  const h1 = document.getElementById('hero-h1');
-  const words = h1.textContent.trim().split(/\\s+/);
-  h1.innerHTML = words.map(w => `<span class="split-word"><span class="split-inner">${{w}}</span></span>`).join(' ');
-
-  gsap.from('.split-inner', {{
-    yPercent: 115, opacity: 0, duration: 0.85, stagger: 0.08, ease: 'power3.out', clearProps: 'transform'
-  }});
-  gsap.from('.hero-sub, .hero .btn-primary', {{
-    y: 16, opacity: 0, duration: 0.7, delay: 0.25, stagger: 0.1, ease: 'power2.out', clearProps: 'transform'
-  }});
-  gsap.from('.hero-stat', {{
-    y: 20, opacity: 0, duration: 0.65, delay: 0.3, stagger: 0.07, ease: 'power2.out', clearProps: 'transform'
-  }});
-
-  document.querySelectorAll('.hero-stat-val[data-count]').forEach(el => {{
-    const target = parseFloat(el.dataset.count);
-    const dec = parseInt(el.dataset.decimals || '0', 10);
-    const suffix = el.dataset.suffix || '';
-    const obj = {{ val: 0 }};
-    gsap.to(obj, {{
-      val: target, duration: 1.35, delay: 0.35, ease: 'power2.out',
-      onUpdate: () => {{ el.textContent = obj.val.toFixed(dec) + suffix; }}
-    }});
-  }});
-
-  gsap.utils.toArray('.reveal').forEach(card => {{
-    gsap.from(card, {{
-      y: 24, opacity: 0, duration: 0.65, ease: 'power2.out', clearProps: 'transform',
-      scrollTrigger: {{ trigger: card, start: 'top 90%', once: true }}
-    }});
-  }});
-
-  ScrollTrigger.create({{
-    trigger: '#benchmarks', start: 'top 80%', once: true,
-    onEnter: () => {{
-      document.querySelectorAll('.imp-fill[data-w]').forEach(bar => {{
-        gsap.to(bar, {{ width: bar.dataset.w, duration: 0.9, ease: 'power2.out' }});
-      }});
-    }}
-  }});
-
-  ScrollTrigger.create({{
-    trigger: '#team', start: 'top 82%', once: true,
-    onEnter: () => {{
-      document.querySelectorAll('.decrypt-name').forEach((el, i) => {{
-        setTimeout(() => scrambleText(el), i * 130);
-      }});
-    }}
-  }});
-}} else {{
-  document.querySelectorAll('.imp-fill[data-w]').forEach(bar => {{ bar.style.width = bar.dataset.w; }});
-}}
-
-// 6. Simulator & Kinetic KPI Rollup
+// 6. Live FastAPI Inference Simulator & 24h Curve
 function readState() {{
   return {{
     season: +document.getElementById('season').value,
@@ -1118,74 +1177,59 @@ function readState() {{
 }}
 
 function syncReadouts(s) {{
-  document.getElementById('hr_v').textContent = String(s.hr).padStart(2, '0') + ':00';
+  const hrStr = String(s.hr).padStart(2, '0') + ':00';
+  document.getElementById('hr_v').textContent = hrStr;
+  document.getElementById('active-hour-tag').textContent = hrStr;
   document.getElementById('temp_v').textContent = s.temp_c + '°C';
   document.getElementById('hum_v').textContent = s.hum_pct + '%';
   document.getElementById('wind_v').textContent = s.wind_kmh + ' km/h';
-  document.getElementById('active-hour-tag').textContent = 'Hour ' + String(s.hr).padStart(2, '0') + ':00';
-
-  const params = new URLSearchParams({{
-    hr: s.hr, season: s.season, mnth: s.mnth, wd: s.workingday, hol: s.holiday,
-    ws: s.weathersit, t: s.temp_c, h: s.hum_pct, w: s.wind_kmh
-  }});
-  history.replaceState(null, '', '?' + params.toString());
 }}
 
-function animateKpi(elId, fromVal, toVal, suffix) {{
+function animateKpi(elId, fromVal, toVal) {{
   const el = document.getElementById(elId);
-  if (prefersReduced || !window.gsap) {{
-    el.textContent = toVal.toFixed(1) + (suffix || '');
-    return;
-  }}
+  if (prefersReduced || !window.gsap) {{ el.textContent = toVal.toFixed(1); return; }}
   const obj = {{ val: fromVal }};
   gsap.to(obj, {{
-    val: toVal, duration: 0.42, ease: 'power2.out',
-    onUpdate: () => {{ el.textContent = obj.val.toFixed(1) + (suffix || ''); }}
+    val: toVal, duration: 0.38, ease: 'power2.out',
+    onUpdate: () => {{ el.textContent = obj.val.toFixed(1); }}
   }});
 }}
 
 function renderSvg(curve, activeHr, animateDraw) {{
   const svg = document.getElementById('day-svg');
-  const W = 760, H = 235, padL = 44, padR = 14, padT = 16, padB = 28;
+  const W = 370, H = 140, padL = 32, padR = 10, padT = 10, padB = 20;
   const maxY = Math.max(100, ...curve.p90) * 1.08;
   const xOf = h => padL + (h / 23) * (W - padL - padR);
   const yOf = v => padT + (1 - v / maxY) * (H - padT - padB);
 
   let grid = '';
-  for (let i = 0; i <= 4; i++) {{
-    const val = Math.round((maxY / 4) * i);
+  for (let i = 0; i <= 3; i++) {{
+    const val = Math.round((maxY / 3) * i);
     const y = yOf(val);
-    grid += `<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="rgba(235,222,205,0.08)" stroke-width="1" />`;
-    grid += `<text x="${{padL - 6}}" y="${{y + 4}}" text-anchor="end" font-size="10" fill="#b5a99c" font-family="JetBrains Mono, monospace">${{val}}</text>`;
+    grid += `<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#e2e8f0" stroke-width="1" />`;
+    grid += `<text x="${{padL - 4}}" y="${{y + 3}}" text-anchor="end" font-size="8.5" fill="#64748b" font-family="JetBrains Mono">${{val}}</text>`;
   }}
-  for (let h = 0; h < 24; h += 3) {{
-    const x = xOf(h);
-    grid += `<text x="${{x}}" y="${{H - 8}}" text-anchor="middle" font-size="10" fill="#b5a99c" font-family="JetBrains Mono, monospace">${{String(h).padStart(2,'0')}}</text>`;
+  for (let h = 0; h < 24; h += 6) {{
+    grid += `<text x="${{xOf(h)}}" y="${{H - 5}}" text-anchor="middle" font-size="8.5" fill="#64748b" font-family="JetBrains Mono">${{String(h).padStart(2,'0')}}</text>`;
   }}
 
-  const upperPts = curve.hours.map((h, i) => `${{xOf(h).toFixed(1)}},${{yOf(curve.p90[i]).toFixed(1)}}`);
-  const lowerPts = curve.hours.slice().reverse().map((h, idx) => {{
+  const upper = curve.hours.map((h, i) => `${{xOf(h).toFixed(1)}},${{yOf(curve.p90[i]).toFixed(1)}}`);
+  const lower = curve.hours.slice().reverse().map((h, idx) => {{
     const i = 23 - idx;
     return `${{xOf(h).toFixed(1)}},${{yOf(curve.p10[i]).toFixed(1)}}`;
   }});
-  const band = `<polygon points="${{upperPts.concat(lowerPts).join(' ')}}" fill="rgba(212, 163, 115, 0.22)" />`;
-
+  const band = `<polygon points="${{upper.concat(lower).join(' ')}}" fill="rgba(2, 132, 199, 0.16)" />`;
   const linePts = curve.hours.map((h, i) => `${{xOf(h).toFixed(1)}},${{yOf(curve.total[i]).toFixed(1)}}`).join(' ');
-  const line = `<polyline id="curve-line" fill="none" stroke="#d4a373" stroke-width="2.6" points="${{linePts}}" />`;
-
+  const line = `<polyline id="curve-line" fill="none" stroke="#0f4c81" stroke-width="2.2" points="${{linePts}}" />`;
   const ax = xOf(activeHr), ay = yOf(curve.total[activeHr]);
-  const marker = `
-    <line x1="${{ax}}" y1="${{padT}}" x2="${{ax}}" y2="${{H - padB}}" stroke="#e07a5f" stroke-dasharray="3,3" stroke-width="1.5" />
-    <circle cx="${{ax}}" cy="${{ay}}" r="5.5" fill="#e07a5f" stroke="#0d0b0a" stroke-width="2" />
-  `;
+  const marker = `<line x1="${{ax}}" y1="${{padT}}" x2="${{ax}}" y2="${{H - padB}}" stroke="#d97706" stroke-dasharray="2.5,2.5" /><circle cx="${{ax}}" cy="${{ay}}" r="4" fill="#d97706" stroke="#fff" stroke-width="1.5" />`;
 
   svg.innerHTML = grid + band + line + marker;
-
   if (animateDraw && !prefersReduced && window.gsap) {{
     const poly = document.getElementById('curve-line');
     if (poly && poly.getTotalLength) {{
       const len = poly.getTotalLength();
-      gsap.fromTo(poly, {{ strokeDasharray: len, strokeDashoffset: len }}, {{ strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' }});
+      gsap.fromTo(poly, {{ strokeDasharray: len, strokeDashoffset: len }}, {{ strokeDashoffset: 0, duration: 0.65, ease: 'power2.out' }});
     }}
   }}
 }}
@@ -1199,15 +1243,15 @@ async function onInputChange(refreshCurve) {{
   }});
   const d = await pRes.json();
 
-  animateKpi('total', currentTotals.total, d.total, ' /hr');
-  animateKpi('registered', currentTotals.reg, d.registered, '');
-  animateKpi('casual', currentTotals.cas, d.casual, '');
+  animateKpi('total', currentTotals.total, d.total);
+  animateKpi('registered', currentTotals.reg, d.registered);
+  animateKpi('casual', currentTotals.cas, d.casual);
   currentTotals = {{ total: d.total, reg: d.registered, cas: d.casual }};
 
-  document.getElementById('interval').textContent = `80% CQR Interval: [${{d.p10}}, ${{d.p90}}]`;
+  document.getElementById('interval').textContent = `CQR: [${{d.p10}}, ${{d.p90}}]`;
   const sum = Math.max(0.1, d.total);
-  document.getElementById('reg_share').textContent = Math.round((d.registered / sum) * 100) + '% of hourly volume';
-  document.getElementById('cas_share').textContent = Math.round((d.casual / sum) * 100) + '% of hourly volume';
+  document.getElementById('reg_share').textContent = Math.round((d.registered / sum) * 100) + '% share';
+  document.getElementById('cas_share').textContent = Math.round((d.casual / sum) * 100) + '% share';
 
   const advBox = document.getElementById('advisory-box');
   advBox.className = 'advisory' + (d.status_level === 'surge' ? ' surge' : '');
@@ -1237,19 +1281,23 @@ function applyPreset(hr, season, mnth, wd, hol, ws, temp, hum, wind) {{
   onInputChange(true);
 }}
 
-(function initFromUrl() {{
-  const q = new URLSearchParams(window.location.search);
-  if (q.has('hr')) document.getElementById('hr').value = q.get('hr');
-  if (q.has('season')) document.getElementById('season').value = q.get('season');
-  if (q.has('mnth')) document.getElementById('mnth').value = q.get('mnth');
-  if (q.has('wd')) document.getElementById('workingday').value = q.get('wd');
-  if (q.has('hol')) document.getElementById('holiday').value = q.get('hol');
-  if (q.has('ws')) document.getElementById('weathersit').value = q.get('ws');
-  if (q.has('t')) document.getElementById('temp_c').value = q.get('t');
-  if (q.has('h')) document.getElementById('hum_pct').value = q.get('h');
-  if (q.has('w')) document.getElementById('wind_kmh').value = q.get('w');
+window.addEventListener('DOMContentLoaded', () => {{
+  const firstPill = document.querySelector('.pill-btn.is-active');
+  movePill(firstPill, true);
+  selectNode('n-data');
+  switchInspector('sim');
+  drawWires();
   onInputChange(true);
-}})();
+
+  if (!prefersReduced && window.gsap) {{
+    gsap.from('.dag-node', {{ y: 12, opacity: 0, duration: 0.45, stagger: 0.05, ease: 'power2.out', clearProps: 'transform' }});
+  }}
+}});
+window.addEventListener('resize', () => {{
+  const activePill = document.querySelector('.pill-btn.is-active');
+  if (activePill) movePill(activePill, true);
+  drawWires();
+}});
 </script>
 </body>
 </html>"""
