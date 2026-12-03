@@ -129,10 +129,35 @@ def run_decomposition_and_regime_experiments(
     b_casual_pipe.fit(X_dev_b, y_dev_b_casual)
     b_reg_pipe.fit(X_dev_b, y_dev_b_reg)
 
+    joblib.dump(
+        {"casual": b_casual_pipe, "registered": b_reg_pipe},
+        OUTPUTS_DIR / "decomposed_regime_b.joblib",
+    )
+
     pred_b = np.maximum(0.0, b_casual_pipe.predict(X_test_b)) + np.maximum(
         0.0, b_reg_pipe.predict(X_test_b)
     )
     m_regime_b = compute_metrics(y_test_b, pred_b)
+
+    # Export 2011 -> 2012 monthly ridership shift / drift table
+    yr_mnth = (
+        full_sorted_df.groupby(["yr", "mnth"], as_index=False)["cnt"]
+        .mean()
+        .pivot(index="mnth", columns="yr", values="cnt")
+        .reset_index()
+    )
+    yr_mnth.columns = ["Month", "Mean_2011", "Mean_2012"]
+    yr_mnth["YoY_Growth_Pct"] = ((yr_mnth["Mean_2012"] - yr_mnth["Mean_2011"]) / yr_mnth["Mean_2011"] * 100.0).round(1)
+    yr_mnth["Mean_2011"] = yr_mnth["Mean_2011"].round(1)
+    yr_mnth["Mean_2012"] = yr_mnth["Mean_2012"].round(1)
+    yr_mnth.to_csv(TABLES_DIR / "drift_2011_vs_2012.csv", index=False)
+
+    # Store Regime A & B test predictions on test_df for Time-Machine Replay
+    replay_base = test_df[["dteday", "hr", "weekday", "workingday", "weathersit", "temp", "hum"]].copy()
+    replay_base["actual_cnt"] = y_test.astype(int)
+    replay_base["pred_regime_a"] = np.round(pred_decomp, 1)
+    replay_base["pred_regime_b"] = np.round(pred_b, 1)
+    replay_base.to_csv(TABLES_DIR / "test_replay_series.csv", index=False)
 
     comp_rows = [
         {"Strategy": "Regime A: Direct XGBoost (cnt)", **{k: round(v, 4) for k, v in m_direct.items()}},
@@ -293,6 +318,15 @@ def run_uncertainty_quantification(
     )
     uq_df.to_csv(TABLES_DIR / "uncertainty_coverage.csv", index=False)
     _plot_prediction_intervals(y_test, cqr_p10, p50, cqr_p90, cqr_cov)
+
+    # Attach CQR bounds to test_replay_series.csv if already generated
+    replay_path = TABLES_DIR / "test_replay_series.csv"
+    if replay_path.exists():
+        replay_df = pd.read_csv(replay_path)
+        replay_df["p10_cqr"] = np.round(cqr_p10, 1)
+        replay_df["p90_cqr"] = np.round(cqr_p90, 1)
+        replay_df.to_csv(replay_path, index=False)
+
     return uq_df
 
 

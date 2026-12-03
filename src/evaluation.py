@@ -193,12 +193,19 @@ def run_diagnostics_and_plots(
     ).sort_values("MAE Increase Mean", ascending=False)
     perm_df.to_csv(TABLES_DIR / "permutation_importance.csv", index=False)
 
-    # 2. Stratified error profiles (hour of day + season)
-    err_df = test_df[["hr", "season"]].copy()
+    # 2. Stratified error profiles (hour of day + weekday x hour + season)
+    err_df = test_df[["hr", "weekday", "season"]].copy()
     err_df["y_true"] = y_test
     err_df["y_pred"] = y_test_pred
     err_df["abs_err"] = np.abs(y_test - y_test_pred)
     err_df["residual"] = y_test - y_test_pred
+
+    wd_hr = err_df.groupby(["weekday", "hr"], as_index=False).agg(
+        Test_MAE=("abs_err", "mean"),
+        Count=("abs_err", "count"),
+    )
+    wd_hr["Test_MAE"] = wd_hr["Test_MAE"].round(2)
+    wd_hr.to_csv(TABLES_DIR / "weekday_hour_error_matrix.csv", index=False)
 
     hourly_err = err_df.groupby("hr", as_index=False).agg(
         Test_MAE=("abs_err", "mean"),

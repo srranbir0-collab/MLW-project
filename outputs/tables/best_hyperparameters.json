@@ -6,7 +6,7 @@
       "min_samples_leaf": 4
     },
     "candidates_evaluated": 12,
-    "duration_sec": 9.28
+    "duration_sec": 6.62
   },
   "xgboost_random_search": {
     "best_cv_mae": 47.0627,
@@ -19,6 +19,6 @@
       "colsample_bytree": 0.9
     },
     "candidates_evaluated": 12,
-    "duration_sec": 15.25
+    "duration_sec": 8.16
   }
 }

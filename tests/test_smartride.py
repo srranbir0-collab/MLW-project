@@ -62,16 +62,35 @@ class TestSmartRidePipeline(unittest.TestCase):
 
         r_pred = client.post(
             "/api/predict",
-            json={"hr": 8, "season": 3, "mnth": 9, "holiday": 0, "workingday": 1, "temp_c": 24.0},
+            json={"hr": 8, "season": 3, "mnth": 9, "holiday": 0, "workingday": 1, "temp_c": 24.0, "regime": "A", "fleet_capacity": 500},
         )
         self.assertEqual(r_pred.status_code, 200)
         data = r_pred.json()
         self.assertGreaterEqual(data["total"], 0.0)
         self.assertLessEqual(data["p10"], data["p90"])
+        self.assertTrue(len(data["contribs"]) > 0)
 
-        r_curve = client.post("/api/day_curve", json={"hr": 8, "workingday": 1, "temp_c": 24.0})
+        r_pred_b = client.post(
+            "/api/predict",
+            json={"hr": 8, "season": 3, "mnth": 9, "workingday": 1, "temp_c": 24.0, "regime": "B", "lag_1h": 300, "lag_24h": 550},
+        )
+        self.assertEqual(r_pred_b.status_code, 200)
+        self.assertEqual(r_pred_b.json()["regime"], "B")
+        self.assertGreaterEqual(r_pred_b.json()["total"], 0.0)
+
+        r_curve = client.post("/api/day_curve", json={"hr": 8, "workingday": 1, "temp_c": 24.0, "fleet_capacity": 400})
         self.assertEqual(r_curve.status_code, 200)
         self.assertEqual(len(r_curve.json()["hours"]), 24)
+
+        r_replay = client.get("/api/replay?date=2012-10-29")
+        self.assertEqual(r_replay.status_code, 200)
+        self.assertIn("actual", r_replay.json())
+
+        r_sample = client.get("/api/sample_csv")
+        self.assertEqual(r_sample.status_code, 200)
+        r_batch = client.post("/api/predict_csv", files={"file": ("sample.csv", r_sample.content, "text/csv")})
+        self.assertEqual(r_batch.status_code, 200)
+        self.assertIn("predicted_cnt", r_batch.text)
 
 
 if __name__ == "__main__":

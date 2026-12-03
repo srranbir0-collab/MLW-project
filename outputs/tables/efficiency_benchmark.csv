@@ -1,11 +1,11 @@
 Model,Test MAE,Test R2,Train Time (s),Inference Latency (ms/1k),Model Size (KB)
-HistGradientBoosting,40.0823,0.9187,1.02,6.041,437.8
-Ensemble (XGB + HistGB),41.1025,0.916,1.524,9.451,697.8
-XGBoost,43.2972,0.909,0.408,2.621,261.5
-Random Forest,46.5001,0.8963,1.685,19.14,21489.0
-Decision Tree,52.0368,0.8667,0.078,1.718,37.5
-Neural Network (MLP),55.3402,0.8812,9.084,1.697,276.2
-Gradient Boosting,56.082,0.857,4.895,3.012,111.2
-Ridge Regression,95.0024,0.642,0.016,1.335,2.3
-Linear Regression,95.0245,0.6421,0.022,1.158,2.5
-Mean Baseline,174.9846,-0.113,0.015,1.196,2.0
+HistGradientBoosting,40.0823,0.9187,1.07,5.88,437.8
+Ensemble (XGB + HistGB),41.1025,0.916,1.953,9.839,697.8
+XGBoost,43.2972,0.909,0.475,2.789,261.5
+Random Forest,46.5001,0.8963,1.829,21.325,21489.0
+Decision Tree,52.0368,0.8667,0.107,1.894,37.5
+Neural Network (MLP),55.3402,0.8812,11.831,2.753,276.2
+Gradient Boosting,56.082,0.857,6.017,4.436,111.2
+Ridge Regression,95.0024,0.642,0.017,1.836,2.3
+Linear Regression,95.0245,0.6421,0.027,1.568,2.5
+Mean Baseline,174.9846,-0.113,0.018,1.232,2.0

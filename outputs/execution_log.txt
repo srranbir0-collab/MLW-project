@@ -1,6 +1,6 @@
 ==========================================================================
 CSE 2793 (MLW 1) | Project 6: SmartRide Bike Rental Demand Framework
-Run started at: 2026-12-02 02:46:42
+Run started at: 2026-12-04 01:12:17
 ==========================================================================
 
 [Stage 1/5] Loading chronological UCI dataset & running EDA...
@@ -15,16 +15,16 @@ Engineered 24 Regime-A predictors prior to OneHotEncoding.
 
 --- 5-Fold Chronological CV Summary (Development Data Only) ---
                   Model  CV Mean MAE  CV Std MAE  CV Mean MSE  CV Mean RMSE  CV Mean R2  CV Time (s)
-Ensemble (XGB + HistGB)      46.3554     12.3647      5161.88       69.8818      0.7901         6.31
-   HistGradientBoosting      46.4691     12.2968      5198.11       70.1084      0.7905         4.59
-                XGBoost      47.2090     12.5198      5275.43       70.7311      0.7844         2.03
-   Neural Network (MLP)      49.7587      5.1964      4872.87       69.5111      0.7817        50.81
-          Random Forest      52.5897     14.6132      6845.68       80.0392      0.7319         3.96
-      Gradient Boosting      52.7524     11.1790      6059.14       76.2177      0.7608        14.28
-          Decision Tree      58.7937     13.7276      8364.93       89.3741      0.6762         0.25
-       Ridge Regression      83.4275     13.3044     12769.16      111.9845      0.5039         0.10
+Ensemble (XGB + HistGB)      46.3554     12.3647      5161.88       69.8818      0.7901         5.14
+   HistGradientBoosting      46.4691     12.2968      5198.11       70.1084      0.7905         3.34
+                XGBoost      47.2090     12.5198      5275.43       70.7311      0.7844         2.00
+   Neural Network (MLP)      49.7587      5.1964      4872.87       69.5111      0.7817        44.73
+          Random Forest      52.5897     14.6132      6845.68       80.0392      0.7319         4.38
+      Gradient Boosting      52.7524     11.1790      6059.14       76.2177      0.7608        15.12
+          Decision Tree      58.7937     13.7276      8364.93       89.3741      0.6762         0.28
+       Ridge Regression      83.4275     13.3044     12769.16      111.9845      0.5039         0.11
       Linear Regression      85.2436     14.2484     13237.89      113.7628      0.4816         0.13
-          Mean Baseline     138.0790     30.7523     34398.22      180.4812     -0.2121         0.08
+          Mean Baseline     138.0790     30.7523     34398.22      180.4812     -0.2121         0.10
 
 --- Hyperparameter Search Summary ---
 Decision Tree GridSearch Best Params : {'max_depth': 12, 'min_samples_leaf': 4}
@@ -78,23 +78,23 @@ Decomposed sub-model MAEs -> casual: 10.74, registered: 36.58
 
 --- Accuracy vs. Compute & Memory Efficiency Benchmark ---
                   Model  Test MAE  Test R2  Train Time (s)  Inference Latency (ms/1k)  Model Size (KB)
-   HistGradientBoosting   40.0823   0.9187           1.020                      6.041            437.8
-Ensemble (XGB + HistGB)   41.1025   0.9160           1.524                      9.451            697.8
-                XGBoost   43.2972   0.9090           0.408                      2.621            261.5
-          Random Forest   46.5001   0.8963           1.685                     19.140          21489.0
-          Decision Tree   52.0368   0.8667           0.078                      1.718             37.5
-   Neural Network (MLP)   55.3402   0.8812           9.084                      1.697            276.2
-      Gradient Boosting   56.0820   0.8570           4.895                      3.012            111.2
-       Ridge Regression   95.0024   0.6420           0.016                      1.335              2.3
-      Linear Regression   95.0245   0.6421           0.022                      1.158              2.5
-          Mean Baseline  174.9846  -0.1130           0.015                      1.196              2.0
+   HistGradientBoosting   40.0823   0.9187           1.070                      5.880            437.8
+Ensemble (XGB + HistGB)   41.1025   0.9160           1.953                      9.839            697.8
+                XGBoost   43.2972   0.9090           0.475                      2.789            261.5
+          Random Forest   46.5001   0.8963           1.829                     21.325          21489.0
+          Decision Tree   52.0368   0.8667           0.107                      1.894             37.5
+   Neural Network (MLP)   55.3402   0.8812          11.831                      2.753            276.2
+      Gradient Boosting   56.0820   0.8570           6.017                      4.436            111.2
+       Ridge Regression   95.0024   0.6420           0.017                      1.836              2.3
+      Linear Regression   95.0245   0.6421           0.027                      1.568              2.5
+          Mean Baseline  174.9846  -0.1130           0.018                      1.232              2.0
 
 --- Uncertainty Quantification (80% Quantile Prediction Intervals) ---
                        Method  Empirical Coverage (%)  Mean Interval Width (Bikes)  Median (P50) MAE  Median (P50) R2
      Raw Quantile (P10 - P90)                   57.62                       105.97            42.876           0.9072
 Conformalized CQR (q_hat=9.1)                   71.49                       123.61            42.876           0.9072
 
-Completed successfully in 183.88s.
+Completed successfully in 178.44s.
 Saved tables  -> outputs/tables/
 Saved figures -> outputs/figures/ (15 figures)
 Saved models  -> outputs/best_model_pipeline.joblib, decomposed_pipelines.joblib, quantile_pipelines.joblib
