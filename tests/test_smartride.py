@@ -60,6 +60,7 @@ class TestSmartRidePipeline(unittest.TestCase):
         r_home = client.get("/")
         self.assertEqual(r_home.status_code, 200)
         self.assertIn("page-code", r_home.text)
+        self.assertIn("split('\\n')", r_home.text)
 
         r_pred = client.post(
             "/api/predict",

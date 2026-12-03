@@ -2166,7 +2166,7 @@ async function loadCodeModule(moduleKey, btn) {{
     document.getElementById('code-highlights').innerHTML = (d.highlights || [])
       .map(h => `<div class="fn-card"><code>${{escapeHtml(h.fn)}}</code><p>${{escapeHtml(h.desc)}}</p></div>`)
       .join('');
-    const lines = (d.code || '').split('\n');
+    const lines = (d.code || '').split('\\n');
     scrollEl.innerHTML = lines
       .map((line, i) => `<div class="code-line"><span class="ln">${{i + 1}}</span><span class="lc">${{escapeHtml(line)}}</span></div>`)
       .join('');
