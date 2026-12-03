@@ -584,24 +584,27 @@ def dashboard():
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     :root {{
-      --bg: #edf2f7;
-      --glass: rgba(255, 255, 255, 0.72);
-      --glass-strong: rgba(255, 255, 255, 0.88);
-      --glass-border: rgba(255, 255, 255, 0.85);
-      --line: rgba(148, 163, 184, 0.28);
+      --bg: #dce8f5;
+      --glass: linear-gradient(135deg, rgba(255, 255, 255, 0.56) 0%, rgba(255, 255, 255, 0.30) 100%);
+      --glass-sub: rgba(255, 255, 255, 0.44);
+      --glass-strong: rgba(255, 255, 255, 0.64);
+      --glass-border: rgba(255, 255, 255, 0.70);
+      --glass-highlight: rgba(255, 255, 255, 0.96);
+      --line: rgba(15, 76, 129, 0.14);
       --ink: #0f172a;
-      --ink-muted: #475569;
+      --ink-muted: #334155;
       --cobalt: #0f4c81;
       --sky: #0284c7;
-      --sky-soft: rgba(2, 132, 199, 0.11);
+      --sky-soft: rgba(2, 132, 199, 0.14);
       --emerald: #059669;
-      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --emerald-soft: rgba(5, 150, 105, 0.14);
       --amber: #d97706;
-      --amber-soft: rgba(217, 119, 6, 0.13);
+      --amber-soft: rgba(217, 119, 6, 0.15);
       --rose: #dc2626;
-      --rose-soft: rgba(220, 38, 38, 0.12);
-      --shadow: 0 12px 34px rgba(15, 23, 42, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-      --radius: 14px;
+      --rose-soft: rgba(220, 38, 38, 0.13);
+      --shadow: 0 20px 48px rgba(15, 42, 82, 0.11), inset 0 1.5px 0 rgba(255, 255, 255, 0.96), inset 0 -1px 0 rgba(15, 76, 129, 0.06);
+      --shadow-sub: 0 8px 24px rgba(15, 42, 82, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+      --radius: 18px;
     }}
     *, *::before, *::after {{ box-sizing: border-box; }}
     html, body {{
@@ -617,48 +620,65 @@ def dashboard():
     .ambient-bg {{
       position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
       background:
-        radial-gradient(60% 55% at 12% 14%, rgba(56, 189, 248, 0.22), transparent 65%),
-        radial-gradient(50% 55% at 88% 18%, rgba(16, 185, 129, 0.14), transparent 65%),
-        radial-gradient(55% 60% at 74% 86%, rgba(15, 76, 129, 0.15), transparent 65%),
-        linear-gradient(180deg, #f3f7fb 0%, #e8eef5 100%);
+        radial-gradient(75% 65% at 10% 8%, rgba(56, 189, 248, 0.34), transparent 60%),
+        radial-gradient(65% 60% at 90% 14%, rgba(16, 185, 129, 0.24), transparent 60%),
+        radial-gradient(65% 65% at 78% 88%, rgba(37, 99, 235, 0.25), transparent 62%),
+        linear-gradient(145deg, #d7e7f8 0%, #e4edf8 48%, #d4e4f4 100%);
     }}
-    .ambient-contours {{ position: absolute; inset: -4%; width: 108%; height: 108%; opacity: 0.45; }}
+    .glass-orb {{
+      position: absolute; border-radius: 50%; filter: blur(64px); will-change: transform;
+      animation: orbFloat 18s ease-in-out infinite alternate;
+    }}
+    .orb-1 {{ width: 520px; height: 520px; top: -110px; left: -90px; background: radial-gradient(circle, rgba(14, 165, 233, 0.50), rgba(56, 189, 248, 0.08)); }}
+    .orb-2 {{ width: 460px; height: 460px; top: 18%; right: -100px; background: radial-gradient(circle, rgba(16, 185, 129, 0.40), rgba(52, 211, 153, 0.06)); animation-delay: -5s; }}
+    .orb-3 {{ width: 540px; height: 540px; bottom: -160px; left: 26%; background: radial-gradient(circle, rgba(59, 130, 246, 0.38), rgba(99, 102, 241, 0.06)); animation-delay: -9s; }}
+    .orb-4 {{ width: 340px; height: 340px; bottom: 14%; right: 22%; background: radial-gradient(circle, rgba(245, 158, 11, 0.24), rgba(251, 191, 36, 0.04)); animation-delay: -13s; }}
+    @keyframes orbFloat {{
+      0% {{ transform: translate3d(0, 0, 0) scale(1); }}
+      100% {{ transform: translate3d(38px, -28px, 0) scale(1.07); }}
+    }}
+    @media (prefers-reduced-motion: reduce) {{ .glass-orb {{ animation: none; }} }}
+    .ambient-contours {{ position: absolute; inset: -4%; width: 108%; height: 108%; opacity: 0.55; }}
     .ambient-grain {{
-      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.028;
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.032;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }}
 
     .glass-panel {{
       position: relative;
       background: var(--glass);
-      backdrop-filter: blur(18px) saturate(145%);
-      -webkit-backdrop-filter: blur(18px) saturate(145%);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
       border: 1px solid var(--glass-border);
+      border-top-color: var(--glass-highlight);
+      border-left-color: rgba(255, 255, 255, 0.88);
       box-shadow: var(--shadow);
       border-radius: var(--radius);
     }}
     .glass-interactive {{
       overflow: hidden;
-      transition: transform 200ms cubic-bezier(.2,.8,.2,1), box-shadow 200ms ease, border-color 200ms ease;
+      transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, border-color 220ms ease, background 220ms ease;
     }}
     .glass-interactive::after {{
       content: "";
       position: absolute; top: -40%; left: -120%; width: 70%; height: 180%;
-      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.55) 50%, transparent 80%);
-      transform: skewX(-18deg); transition: left 620ms ease; pointer-events: none;
+      background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,0.68) 50%, transparent 80%);
+      transform: skewX(-18deg); transition: left 640ms ease; pointer-events: none;
     }}
     .glass-interactive:hover {{
-      transform: translateY(-3px); border-color: rgba(2, 132, 199, 0.35);
-      box-shadow: 0 18px 42px rgba(15, 76, 129, 0.12), inset 0 1px 0 rgba(255,255,255,0.95);
+      transform: translateY(-3px); border-color: rgba(255, 255, 255, 0.95);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.42) 100%);
+      box-shadow: 0 24px 52px rgba(15, 76, 129, 0.16), inset 0 1.5px 0 rgba(255,255,255,1);
     }}
     .glass-interactive:hover::after {{ left: 150%; }}
 
     .topbar {{
       position: sticky; top: 0; z-index: 60;
-      background: rgba(248, 251, 255, 0.8);
-      backdrop-filter: blur(20px) saturate(150%);
-      -webkit-backdrop-filter: blur(20px) saturate(150%);
-      border-bottom: 1px solid rgba(203, 213, 225, 0.55);
+      background: rgba(255, 255, 255, 0.46);
+      backdrop-filter: blur(28px) saturate(190%);
+      -webkit-backdrop-filter: blur(28px) saturate(190%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 8px 28px rgba(15, 42, 82, 0.06), inset 0 -1px 0 rgba(15, 76, 129, 0.08);
     }}
     .topbar-inner {{
       width: min(96vw, 1600px); margin: 0 auto;
@@ -683,12 +703,15 @@ def dashboard():
     .pill-nav {{
       position: relative; display: inline-flex; align-items: center; gap: 2px;
       padding: 4px; border-radius: 999px;
-      background: rgba(226, 232, 240, 0.6); border: 1px solid rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.42); backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.88);
     }}
     .pill-bg {{
       position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); width: 0;
       border-radius: 999px; background: linear-gradient(135deg, var(--cobalt), var(--sky));
-      box-shadow: 0 4px 14px rgba(15, 76, 129, 0.26); pointer-events: none; z-index: 0;
+      box-shadow: 0 4px 16px rgba(15, 76, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      pointer-events: none; z-index: 0;
     }}
     .pill-btn {{
       position: relative; z-index: 1; appearance: none; border: none; background: transparent;
@@ -696,7 +719,8 @@ def dashboard():
       padding: 6px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
       transition: color 160ms ease;
     }}
-    .pill-btn:hover, .pill-btn.is-active {{ color: #ffffff; }}
+    .pill-btn:hover:not(.is-active) {{ color: var(--cobalt); }}
+    .pill-btn.is-active {{ color: #ffffff; }}
     @media (max-width: 1080px) {{ .pill-nav {{ display: none; }} }}
 
     .nav-actions {{ display: flex; align-items: center; gap: 8px; }}
@@ -744,7 +768,7 @@ def dashboard():
     }}
     .hub-desc {{ font-size: 15px; color: var(--ink-muted); max-width: 62ch; margin: 0 0 20px; line-height: 1.55; }}
     .hub-kpis {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }}
-    .hub-kpi {{ background: rgba(255,255,255,0.65); border: 1px solid rgba(255,255,255,0.9); border-radius: 12px; padding: 14px 16px; }}
+    .hub-kpi {{ background: var(--glass-sub); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.82); border-top-color: var(--glass-highlight); box-shadow: var(--shadow-sub); border-radius: 14px; padding: 14px 16px; }}
     .hub-kpi .val {{ font-family: 'JetBrains Mono', monospace; font-size: 25px; font-weight: 700; color: var(--cobalt); font-variant-numeric: tabular-nums; }}
     .hub-kpi .lbl {{ font-size: 12px; color: var(--ink-muted); margin-top: 2px; }}
 
@@ -763,11 +787,13 @@ def dashboard():
     @media (max-width: 980px) {{ .presenter-grid {{ grid-template-columns: repeat(2, 1fr); }} }}
     @media (max-width: 580px) {{ .presenter-grid {{ grid-template-columns: 1fr; }} }}
     .p-chip {{
-      background: rgba(255,255,255,0.68); border: 1px solid var(--line); border-radius: 10px;
+      background: var(--glass-sub); backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,0.78); border-top-color: var(--glass-highlight);
+      box-shadow: var(--shadow-sub); border-radius: 12px;
       padding: 12px 14px; cursor: pointer; text-align: left; font-family: inherit;
       transition: border-color 160ms ease, background-color 160ms ease, transform 150ms ease;
     }}
-    .p-chip:hover {{ background: #fff; border-color: var(--sky); transform: translateY(-2px); }}
+    .p-chip:hover {{ background: rgba(255,255,255,0.72); border-color: rgba(255,255,255,0.98); transform: translateY(-2px); }}
     .p-chip .id {{ font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--sky); font-weight: 600; }}
     .p-chip .name {{ font-size: 15px; font-weight: 700; margin: 2px 0; }}
     .p-chip .part {{ font-size: 12px; color: var(--ink-muted); }}
@@ -780,8 +806,9 @@ def dashboard():
     .page-head h2 {{ font-family: 'Instrument Serif', serif; font-size: 32px; font-weight: 400; margin: 0; line-height: 1.05; }}
     .page-head p {{ margin: 4px 0 0; font-size: 13.5px; color: var(--ink-muted); }}
     details.explainer {{
-      background: rgba(255,255,255,0.62); border: 1px solid var(--line); border-radius: 10px;
-      padding: 10px 14px; margin-top: 10px;
+      background: var(--glass-sub); backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.75); border-top-color: var(--glass-highlight);
+      border-radius: 12px; padding: 10px 14px; margin-top: 10px;
     }}
     details.explainer summary {{
       cursor: pointer; font-size: 13px; font-weight: 600; color: var(--cobalt);
@@ -815,43 +842,45 @@ def dashboard():
     /* STUDIO WORKBENCH */
     .studio-frame {{
       display: grid; grid-template-columns: 225px 1fr 435px;
-      height: calc(100vh - 200px); min-height: 670px; overflow: hidden;
+      height: calc(100vh - 240px); min-height: 580px; overflow: hidden;
     }}
     @media (max-width: 1220px) {{ .studio-frame {{ grid-template-columns: 1fr; height: auto; }} }}
-    .palette {{ border-right: 1px solid var(--line); padding: 12px; overflow-y: auto; background: rgba(255,255,255,0.55); }}
-    .search-box {{ width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,0.85); font-family: inherit; font-size: 12.5px; margin-bottom: 10px; }}
+    .palette {{ border-right: 1px solid rgba(255,255,255,0.65); padding: 12px; overflow-y: auto; background: rgba(255,255,255,0.28); backdrop-filter: blur(16px); }}
+    .search-box {{ width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.8); background: rgba(255,255,255,0.52); font-family: inherit; font-size: 12.5px; margin-bottom: 10px; }}
     .pal-group {{ font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); margin: 10px 0 5px; }}
     .pal-item {{
       width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
       border-radius: 7px; padding: 7px 9px; font-family: inherit; font-size: 12.5px; color: var(--ink);
       cursor: pointer; display: flex; justify-content: space-between; align-items: center;
     }}
-    .pal-item:hover {{ background: rgba(255,255,255,0.85); border-color: var(--line); }}
+    .pal-item:hover {{ background: rgba(255,255,255,0.55); border-color: rgba(255,255,255,0.85); }}
     .pal-item.is-selected {{ background: var(--sky-soft); border-color: rgba(2,132,199,0.4); color: var(--cobalt); font-weight: 600; }}
     .pal-tag {{ font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--ink-muted); }}
 
     .canvas-wrap {{
       position: relative; overflow: hidden; min-height: 620px;
-      background-color: rgba(248, 250, 252, 0.52);
+      background-color: rgba(255, 255, 255, 0.16);
       background-image:
-        radial-gradient(circle, rgba(148,163,184,0.45) 1px, transparent 1px),
-        linear-gradient(to right, rgba(203,213,225,0.25) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(203,213,225,0.25) 1px, transparent 1px);
+        radial-gradient(circle, rgba(15,76,129,0.22) 1px, transparent 1px),
+        linear-gradient(to right, rgba(255,255,255,0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.35) 1px, transparent 1px);
       background-size: 24px 24px, 96px 96px, 96px 96px;
     }}
     .canvas-toolbar {{ position: absolute; top: 10px; left: 12px; right: 12px; z-index: 15; display: flex; justify-content: space-between; pointer-events: none; }}
-    .canvas-pill {{ pointer-events: auto; background: rgba(255,255,255,0.9); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; font-size: 11px; color: var(--ink-muted); font-family: 'JetBrains Mono', monospace; }}
+    .canvas-pill {{ pointer-events: auto; background: rgba(255,255,255,0.55); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.85); border-radius: 999px; padding: 4px 12px; font-size: 11px; color: var(--ink-muted); font-family: 'JetBrains Mono', monospace; }}
     .canvas-stage {{ position: relative; width: 100%; height: 100%; transform-origin: 0 0; }}
     svg.wires-svg {{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }}
-    .wire-path {{ fill: none; stroke: #94a3b8; stroke-width: 1.8; transition: stroke 200ms ease; }}
+    .wire-path {{ fill: none; stroke: #64748b; stroke-width: 1.8; transition: stroke 200ms ease; }}
     .wire-path.is-active {{ stroke: var(--sky); stroke-width: 2.5; }}
     .wire-pulse {{ fill: var(--sky); filter: drop-shadow(0 0 4px rgba(2,132,199,0.6)); }}
 
     .dag-node {{
       position: absolute; width: 208px;
-      background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px);
-      border: 1px solid rgba(203, 213, 225, 0.9); border-radius: 10px;
-      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06); padding: 9px 11px; cursor: grab; user-select: none;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.68), rgba(255, 255, 255, 0.42));
+      backdrop-filter: blur(18px) saturate(165%); -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.85); border-top-color: rgba(255,255,255,0.98); border-radius: 12px;
+      box-shadow: 0 10px 26px rgba(15, 42, 82, 0.09), inset 0 1px 0 rgba(255,255,255,0.95);
+      padding: 9px 11px; cursor: grab; user-select: none;
     }}
     .dag-node:hover {{ border-color: var(--sky); }}
     .dag-node.is-selected {{ border: 2px solid var(--sky); box-shadow: 0 0 0 4px rgba(2,132,199,0.14); }}
@@ -865,27 +894,27 @@ def dashboard():
     .port-in {{ top: -5px; }}
     .port-out {{ bottom: -5px; }}
 
-    .minimap-box {{ position: absolute; left: 14px; bottom: 14px; z-index: 15; background: rgba(255,255,255,0.92); border: 1px solid var(--line); border-radius: 10px; padding: 8px; width: 168px; }}
+    .minimap-box {{ position: absolute; left: 14px; bottom: 14px; z-index: 15; background: rgba(255,255,255,0.58); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.85); border-radius: 12px; padding: 8px; width: 168px; }}
     .minimap-title {{ font-size: 10.5px; font-weight: 700; color: var(--ink-muted); margin-bottom: 4px; display: flex; justify-content: space-between; }}
     .zoom-row {{ display: flex; justify-content: space-between; gap: 4px; margin-top: 6px; }}
-    .zoom-btn {{ border: 1px solid var(--line); background: #fff; border-radius: 5px; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 7px; cursor: pointer; }}
+    .zoom-btn {{ border: 1px solid rgba(255,255,255,0.85); background: rgba(255,255,255,0.55); border-radius: 5px; font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 2px 7px; cursor: pointer; }}
 
-    .inspector {{ border-left: 1px solid var(--line); padding: 14px; overflow-y: auto; background: rgba(255,255,255,0.72); }}
+    .inspector {{ border-left: 1px solid rgba(255,255,255,0.65); padding: 14px; overflow-y: auto; background: rgba(255,255,255,0.34); backdrop-filter: blur(18px); }}
     .insp-tabs {{ display: flex; gap: 6px; margin-bottom: 10px; }}
-    .itab {{ flex: 1; border: 1px solid var(--line); background: rgba(255,255,255,0.8); border-radius: 7px; padding: 6px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer; }}
+    .itab {{ flex: 1; border: 1px solid rgba(255,255,255,0.75); background: rgba(255,255,255,0.44); border-radius: 8px; padding: 6px 6px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer; }}
     .itab.is-active {{ background: var(--sky-soft); border-color: rgba(2,132,199,0.4); color: var(--cobalt); }}
-    .regime-switch {{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; padding: 3px; background: rgba(226,232,240,0.65); border-radius: 8px; }}
+    .regime-switch {{ display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; padding: 3px; background: rgba(255,255,255,0.36); border: 1px solid rgba(255,255,255,0.75); border-radius: 9px; }}
     .rbtn {{ border: none; background: transparent; border-radius: 6px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; color: var(--ink-muted); cursor: pointer; }}
-    .rbtn.is-active {{ background: #fff; color: var(--cobalt); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }}
+    .rbtn.is-active {{ background: rgba(255,255,255,0.78); color: var(--cobalt); box-shadow: 0 2px 8px rgba(15,42,82,0.08); }}
     .kpi-mini-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 9px; }}
-    .kpi-mini {{ background: rgba(255,255,255,0.88); border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; }}
+    .kpi-mini {{ background: rgba(255,255,255,0.48); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.82); border-radius: 10px; padding: 8px 9px; box-shadow: var(--shadow-sub); }}
     .kpi-mini .lbl {{ font-size: 10px; color: var(--ink-muted); }}
     .kpi-mini .num {{ font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }}
     .kpi-mini .sub {{ font-size: 10px; color: var(--ink-muted); }}
     .advisory {{ padding: 8px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 600; background: var(--emerald-soft); border: 1px solid rgba(5,150,105,0.3); color: #065f46; margin-bottom: 10px; }}
     .advisory.surge {{ background: var(--rose-soft); border-color: rgba(220,38,38,0.35); color: #991b1b; }}
-    .chart-box {{ border: 1px solid var(--line); border-radius: 8px; padding: 8px 9px; background: rgba(255,255,255,0.88); margin-bottom: 10px; }}
-    .shap-box {{ border: 1px solid var(--line); border-radius: 8px; padding: 9px; background: rgba(255,255,255,0.85); margin-bottom: 10px; }}
+    .chart-box {{ border: 1px solid rgba(255,255,255,0.82); border-radius: 10px; padding: 8px 9px; background: rgba(255,255,255,0.48); backdrop-filter: blur(12px); margin-bottom: 10px; }}
+    .shap-box {{ border: 1px solid rgba(255,255,255,0.82); border-radius: 10px; padding: 9px; background: rgba(255,255,255,0.48); backdrop-filter: blur(12px); margin-bottom: 10px; }}
     .shap-row {{ display: grid; grid-template-columns: 92px 1fr 48px; align-items: center; gap: 6px; margin-bottom: 5px; font-size: 11px; }}
     .shap-track {{ height: 7px; border-radius: 999px; background: rgba(148,163,184,0.2); overflow: hidden; }}
     .shap-bar {{ height: 100%; border-radius: 999px; }}
@@ -907,8 +936,8 @@ def dashboard():
 
     /* GALLERY & TEAM */
     .fig-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }}
-    .fig-chip {{ border: 1px solid var(--line); background: rgba(255,255,255,0.75); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 500; cursor: pointer; color: var(--ink); }}
-    .fig-chip.is-active {{ background: var(--cobalt); color: #fff; border-color: var(--cobalt); }}
+    .fig-chip {{ border: 1px solid rgba(255,255,255,0.78); background: var(--glass-sub); backdrop-filter: blur(10px); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 500; cursor: pointer; color: var(--ink); }}
+    .fig-chip.is-active {{ background: linear-gradient(135deg, var(--cobalt), var(--sky)); color: #fff; border-color: transparent; }}
     .team-grid {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }}
     @media (max-width: 1100px) {{ .team-grid {{ grid-template-columns: repeat(2, 1fr); }} }}
     @media (max-width: 600px) {{ .team-grid {{ grid-template-columns: 1fr; }} }}
@@ -917,15 +946,16 @@ def dashboard():
     .m-name {{ font-family: 'Instrument Serif', serif; font-size: 26px; margin: 0 0 4px; }}
     .m-role {{ font-size: 12.5px; font-weight: 600; color: var(--sky); margin-bottom: 8px; }}
     .m-tags {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }}
-    .m-tag {{ font-family: 'JetBrains Mono', monospace; font-size: 11px; background: rgba(255,255,255,0.8); border: 1px solid var(--line); padding: 2px 7px; border-radius: 5px; }}
+    .m-tag {{ font-family: 'JetBrains Mono', monospace; font-size: 11px; background: var(--glass-sub); border: 1px solid rgba(255,255,255,0.82); padding: 2px 7px; border-radius: 5px; }}
 
     /* COLLAPSIBLE SPEAKER CUE BAR */
     .cue-bar {{
       position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
       width: min(94vw, 1180px); z-index: 70;
-      background: rgba(15, 23, 42, 0.88); color: #f8fafc;
-      backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 12px; padding: 9px 16px; box-shadow: 0 12px 30px rgba(15,23,42,0.22);
+      background: rgba(15, 23, 42, 0.72); color: #f8fafc;
+      backdrop-filter: blur(22px) saturate(165%); -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(255,255,255,0.26); border-top-color: rgba(255,255,255,0.42);
+      border-radius: 14px; padding: 9px 16px; box-shadow: 0 18px 40px rgba(15,23,42,0.28);
     }}
     .cue-head {{ display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }}
     .cue-toggle {{ border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11px; cursor: pointer; }}
@@ -938,42 +968,44 @@ def dashboard():
     }}
     @media (max-width: 980px) {{ .code-shell {{ grid-template-columns: 1fr; }} }}
     .code-nav {{
-      border-right: 1px solid var(--line); padding: 14px; background: rgba(255,255,255,0.58);
+      border-right: 1px solid rgba(255,255,255,0.65); padding: 14px; background: rgba(255,255,255,0.26); backdrop-filter: blur(16px);
       display: flex; flex-direction: column; gap: 7px; max-height: 720px; overflow-y: auto;
     }}
     .code-file-btn {{
-      border: 1px solid var(--line); background: rgba(255,255,255,0.78); border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.75); border-top-color: var(--glass-highlight); background: var(--glass-sub); border-radius: 10px;
       padding: 9px 11px; text-align: left; cursor: pointer; font-family: inherit;
       transition: background-color 150ms ease, border-color 150ms ease, transform 130ms ease;
     }}
-    .code-file-btn:hover {{ background: #fff; border-color: var(--sky); transform: translateX(2px); }}
-    .code-file-btn.is-active {{ background: var(--sky-soft); border-color: rgba(2,132,199,0.45); }}
+    .code-file-btn:hover {{ background: rgba(255,255,255,0.68); border-color: rgba(255,255,255,0.96); transform: translateX(2px); }}
+    .code-file-btn.is-active {{ background: rgba(2, 132, 199, 0.16); border-color: rgba(2,132,199,0.48); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8); }}
     .code-file-btn .cf-name {{ font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--cobalt); }}
     .code-file-btn .cf-meta {{ font-size: 11px; color: var(--ink-muted); margin-top: 2px; }}
     .code-main {{ padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }}
     .code-filters {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }}
     .filter-pill {{
-      border: 1px solid var(--line); background: rgba(255,255,255,0.75); border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.78); background: rgba(255,255,255,0.45); backdrop-filter: blur(12px); border-radius: 999px;
       padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink-muted);
     }}
-    .filter-pill.is-active {{ background: var(--cobalt); color: #fff; border-color: var(--cobalt); }}
+    .filter-pill.is-active {{ background: linear-gradient(135deg, var(--cobalt), var(--sky)); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(15,76,129,0.22); }}
     .viva-note {{
-      background: rgba(2,132,199,0.08); border: 1px solid rgba(2,132,199,0.25);
-      border-radius: 10px; padding: 11px 14px; font-size: 13px; line-height: 1.5;
+      background: rgba(2,132,199,0.10); backdrop-filter: blur(12px); border: 1px solid rgba(2,132,199,0.24);
+      border-radius: 12px; padding: 11px 14px; font-size: 13px; line-height: 1.5;
     }}
     .fn-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }}
     .fn-card {{
-      background: rgba(255,255,255,0.78); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px;
+      background: var(--glass-sub); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.8); border-top-color: var(--glass-highlight); border-radius: 10px; padding: 8px 11px;
     }}
     .fn-card code {{ font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--cobalt); }}
     .fn-card p {{ margin: 3px 0 0; font-size: 12px; color: var(--ink-muted); line-height: 1.4; }}
     .code-viewer-wrap {{
-      background: #0f172a; color: #e2e8f0; border-radius: 12px; border: 1px solid rgba(148,163,184,0.28);
+      background: rgba(15, 23, 42, 0.80); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%);
+      color: #e2e8f0; border-radius: 14px; border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.24), inset 0 1px 0 rgba(255,255,255,0.22);
       overflow: hidden; display: flex; flex-direction: column;
     }}
     .code-viewer-bar {{
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 8px 14px; background: rgba(30,41,59,0.92); border-bottom: 1px solid rgba(148,163,184,0.2);
+      padding: 8px 14px; background: rgba(30,41,59,0.72); border-bottom: 1px solid rgba(255,255,255,0.14);
       font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #cbd5e1;
     }}
     .code-scroll {{
@@ -988,6 +1020,10 @@ def dashboard():
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
+    <div class="glass-orb orb-1"></div>
+    <div class="glass-orb orb-2"></div>
+    <div class="glass-orb orb-3"></div>
+    <div class="glass-orb orb-4"></div>
     <svg class="ambient-contours" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
       <path fill="none" stroke="rgba(15,76,129,0.14)" stroke-width="1.2" d="M-80 220 C 260 110, 520 340, 880 220 C 1180 120, 1340 60, 1540 160" />
       <path fill="none" stroke="rgba(2,132,199,0.12)" stroke-width="1.1" d="M-80 340 C 280 230, 560 440, 920 320 C 1220 220, 1380 160, 1540 260" />
