@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import io
 import os
+from pathlib import Path
+
 import joblib
 import numpy as np
 import pandas as pd
@@ -33,12 +35,170 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from src.config import FIGURES_DIR, OUTPUTS_DIR, TABLES_DIR, WEEKDAY_LABELS
+from src.config import FIGURES_DIR, OUTPUTS_DIR, PROJECT_ROOT, TABLES_DIR, WEEKDAY_LABELS
 from src.features import RAW_PREDICTOR_COLS, engineer_features
+
+CODE_MODULES: dict[str, dict] = {
+    "run_all": {
+        "file": "run_all.py",
+        "owner": "All 4 Members",
+        "role": "End-to-End Orchestrator",
+        "stage": "Orchestration",
+        "viva_note": "Single entry point running all 5 ML stages deterministically (seed=42) and tee-logging console metrics to outputs/execution_log.txt.",
+        "highlights": [
+            {"fn": "_TeeStream", "desc": "Mirrors stdout to both console and execution_log.txt for reproducibility."},
+            {"fn": "main()", "desc": "Sequences Stage 1 EDA -> Stage 2 Features -> Stage 3 CV/Tuning -> Stage 4 Eval -> Stage 5 Advanced."},
+        ],
+    },
+    "config": {
+        "file": "src/config.py",
+        "owner": "Swattik & Priti",
+        "role": "Central Paths & Leakage Rules",
+        "stage": "Stage 01",
+        "viva_note": "Centralizes RANDOM_STATE=42, TRAIN_DEV_RATIO=0.80, CV_SPLITS=5, and LEAKAGE_AND_ID_COLS so no module hardcodes paths or drops inconsistently.",
+        "highlights": [
+            {"fn": "LEAKAGE_AND_ID_COLS", "desc": "Explicitly blocks instant, dteday, casual, and registered from direct model features."},
+            {"fn": "TRAIN_DEV_RATIO", "desc": "Fixes the strict 80% chronological dev / 20% future held-out test split."},
+        ],
+    },
+    "eda": {
+        "file": "src/eda.py",
+        "owner": "Swattik Bhattacharjee (25E102B55)",
+        "role": "Member 1 · Data Audit & EDA",
+        "stage": "Stage 01",
+        "viva_note": "Hashes hour.csv (SHA-256), audits missing/duplicate values + IQR outliers, computes mean/median/mode/variance, and generates Figures 01-06.",
+        "highlights": [
+            {"fn": "_sha256_file()", "desc": "Cryptographic checksum proving dataset immutability in dataset_summary.csv."},
+            {"fn": "run_eda()", "desc": "Outputs attribute_schema.csv (dtypes), target_statistics.csv (mode=5, var=32901.46), and 6 plots."},
+        ],
+    },
+    "preprocessing": {
+        "file": "src/preprocessing.py",
+        "owner": "Priti Pragya Pradhan (25E116D30)",
+        "role": "Member 2 · Leak-Free Splitting",
+        "stage": "Stage 01",
+        "viva_note": "Guarantees strict chronological ordering before slicing and isolates StandardScaler + OneHotEncoder inside fold-local ColumnTransformers.",
+        "highlights": [
+            {"fn": "split_chronological()", "desc": "Slices first 80% dev and last 20% future test without random shuffling."},
+            {"fn": "build_preprocessor()", "desc": "Applies StandardScaler to numerics and OneHotEncoder to time_period strictly on .fit() data."},
+        ],
+    },
+    "features": {
+        "file": "src/features.py",
+        "owner": "Priti Pragya Pradhan (25E116D30)",
+        "role": "Member 2 · Feature Engineering",
+        "stage": "Stage 01",
+        "viva_note": "Engineers 24 Regime A predictors (sin/cos wrap-around, rush hour, thermal interactions) and 6 strictly past (>=1h) causal lags for Regime B.",
+        "highlights": [
+            {"fn": "engineer_features()", "desc": "Builds hr_sin/cos, weekday_sin/cos, mnth_sin/cos, is_rush_hour, and weather interactions."},
+            {"fn": "engineer_causal_lag_features()", "desc": "Applies cnt.shift(1), shift(2), shift(24), and shifted rolling stats with zero future leakage."},
+        ],
+    },
+    "models": {
+        "file": "src/models.py",
+        "owner": "Pratyush Biswal (25E102B91)",
+        "role": "Member 3 · Model Progression",
+        "stage": "Stage 02",
+        "viva_note": "Defines all 10 estimators from Dummy Mean & Linear/Ridge baselines through Decision Tree, RF, GBR, XGBoost, HistGB, Voting Ensemble, and MLP.",
+        "highlights": [
+            {"fn": "get_candidate_estimators()", "desc": "Returns baseline, bagging, boosting, ensemble, and neural network regressors with fixed seeds."},
+            {"fn": "make_model_pipeline()", "desc": "Couples ColumnTransformer + estimator cleanly inside sklearn Pipeline to prevent leakage."},
+        ],
+    },
+    "tuning": {
+        "file": "src/tuning.py",
+        "owner": "Pratyush Biswal (25E102B91)",
+        "role": "Member 3 · TimeSeries CV & Search",
+        "stage": "Stage 02",
+        "viva_note": "Runs 5-fold expanding TimeSeriesSplit CV inside dev data, plus Decision Tree GridSearchCV and XGBoost RandomizedSearchCV without seeing test rows.",
+        "highlights": [
+            {"fn": "run_timeseries_cv_benchmark()", "desc": "Evaluates all 10 models on expanding past->future windows, logging CV fold stability."},
+            {"fn": "run_hyperparameter_tuning()", "desc": "Tunes DT (12 candidates) and XGBoost (12 random configs) using neg_mean_absolute_error."},
+        ],
+    },
+    "advanced": {
+        "file": "src/advanced_modeling.py",
+        "owner": "Pratyush & Soumyajyoti",
+        "role": "Regime B, Pareto & Conformal CQR",
+        "stage": "Stage 02 / 03",
+        "viva_note": "Implements target decomposition (log1p(casual)+log1p(registered)), Regime B (R2 0.9474), latency/KB Pareto benchmark, and CQR prediction intervals.",
+        "highlights": [
+            {"fn": "run_decomposition_and_regime_experiments()", "desc": "Saves Regime A/B joblib pipelines + test_replay_series.csv + 2011->2012 drift stats."},
+            {"fn": "run_uncertainty_quantification()", "desc": "Computes CQR calibration offset q_hat=9.1 on latest 20% of dev data, raising coverage to 71.49%."},
+        ],
+    },
+    "evaluation": {
+        "file": "src/evaluation.py",
+        "owner": "Soumyajyoti Ranbir (25E118A71)",
+        "role": "Member 4 · Test Eval & Diagnostics",
+        "stage": "Stage 03 / 04",
+        "viva_note": "Selects winner strictly by CV Mean MAE (Ensemble XGB+HistGB), runs SelectKBest ablation (proving why k=12 loses), and writes 7x24 error heatmap + Figures 07-12.",
+        "highlights": [
+            {"fn": "evaluate_all_models_on_test()", "desc": "Single-pass held-out test evaluation selecting final winner strictly from CV Mean MAE."},
+            {"fn": "run_feature_ablation()", "desc": "Proves full 24 engineered features beat raw predictors and linear SelectKBest pruning."},
+        ],
+    },
+    "app": {
+        "file": "app.py",
+        "owner": "Soumyajyoti Ranbir (25E118A71)",
+        "role": "FastAPI Backend & Glass Studio",
+        "stage": "Stage 02 / 05",
+        "viva_note": "Serves live Regime A/B inference, XGBoost TreeSHAP (pred_contribs=True) attributions, Fleet Shortage Alerts, Batch CSV scoring, and Time-Machine Replay.",
+        "highlights": [
+            {"fn": "_compute_local_contribs()", "desc": "Extracts exact XGBoost TreeSHAP per-feature contributions scaled into bikes/hr."},
+            {"fn": "predict_csv() / get_historical_replay()", "desc": "Powers batch CSV upload/download and real Hurricane Sandy (2012-10-29) replay."},
+        ],
+    },
+    "predict": {
+        "file": "predict.py",
+        "owner": "Soumyajyoti Ranbir (25E118A71)",
+        "role": "CLI Inference Demo",
+        "stage": "Verification",
+        "viva_note": "Standalone command-line demo loading saved joblib pipelines to score commute, late-night, and leisure scenarios with 80% CQR intervals.",
+        "highlights": [
+            {"fn": "main()", "desc": "Loads decomposed_pipelines.joblib + quantile_pipelines.joblib for repeatable CLI scoring."},
+        ],
+    },
+    "tests": {
+        "file": "tests/test_smartride.py",
+        "owner": "Soumyajyoti Ranbir (25E118A71)",
+        "role": "Automated Regression Suite",
+        "stage": "Verification",
+        "viva_note": "Verifies chronological ordering, bounded sin/cos encodings, strict causal shift(1) lags, zero leakage columns, and all FastAPI JSON/CSV endpoints.",
+        "highlights": [
+            {"fn": "test_causal_lag_features_shift_strictly_past()", "desc": "Confirms modifying row t never alters row t lag features (zero look-ahead bug)."},
+            {"fn": "test_fastapi_endpoints()", "desc": "Tests /, /api/predict (Regimes A/B + SHAP), /api/day_curve, /api/replay, CSV, and /api/code."},
+        ],
+    },
+}
+
 
 app = FastAPI(title="SmartRide — Glassmorphism ML Studio")
 if FIGURES_DIR.exists():
     app.mount("/figures", StaticFiles(directory=str(FIGURES_DIR)), name="figures")
+
+
+@app.get("/api/code/{module_key}")
+def get_code_module(module_key: str):
+    """Return verified live repository source code and viva notes for an allowlisted module."""
+    meta = CODE_MODULES.get(module_key)
+    if meta is None:
+        raise HTTPException(status_code=404, detail=f"Unknown code module '{module_key}'.")
+    target_path = (PROJECT_ROOT / meta["file"]).resolve()
+    if not target_path.exists() or target_path.parent not in {PROJECT_ROOT, PROJECT_ROOT / "src", PROJECT_ROOT / "tests"}:
+        raise HTTPException(status_code=404, detail="Module file unavailable.")
+    source_lines = target_path.read_text(encoding="utf-8").splitlines()
+    return {
+        "key": module_key,
+        "file": meta["file"],
+        "owner": meta["owner"],
+        "role": meta["role"],
+        "stage": meta["stage"],
+        "viva_note": meta["viva_note"],
+        "highlights": meta["highlights"],
+        "line_count": len(source_lines),
+        "code": "\n".join(source_lines),
+    }
 
 DECOMP_A = joblib.load(OUTPUTS_DIR / "decomposed_pipelines.joblib")
 DECOMP_B_PATH = OUTPUTS_DIR / "decomposed_regime_b.joblib"
@@ -771,6 +931,59 @@ def dashboard():
     .cue-toggle {{ border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; border-radius: 999px; padding: 3px 10px; font-size: 11px; cursor: pointer; }}
     .cue-points {{ margin: 8px 0 0; padding-left: 18px; font-size: 12px; color: #cbd5e1; display: none; }}
     .cue-bar.is-open .cue-points {{ display: block; }}
+
+    /* CODE WALKTHROUGH STUDIO (STAGE 05) */
+    .code-shell {{
+      display: grid; grid-template-columns: 280px 1fr; min-height: 620px; overflow: hidden;
+    }}
+    @media (max-width: 980px) {{ .code-shell {{ grid-template-columns: 1fr; }} }}
+    .code-nav {{
+      border-right: 1px solid var(--line); padding: 14px; background: rgba(255,255,255,0.58);
+      display: flex; flex-direction: column; gap: 7px; max-height: 720px; overflow-y: auto;
+    }}
+    .code-file-btn {{
+      border: 1px solid var(--line); background: rgba(255,255,255,0.78); border-radius: 9px;
+      padding: 9px 11px; text-align: left; cursor: pointer; font-family: inherit;
+      transition: background-color 150ms ease, border-color 150ms ease, transform 130ms ease;
+    }}
+    .code-file-btn:hover {{ background: #fff; border-color: var(--sky); transform: translateX(2px); }}
+    .code-file-btn.is-active {{ background: var(--sky-soft); border-color: rgba(2,132,199,0.45); }}
+    .code-file-btn .cf-name {{ font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; color: var(--cobalt); }}
+    .code-file-btn .cf-meta {{ font-size: 11px; color: var(--ink-muted); margin-top: 2px; }}
+    .code-main {{ padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }}
+    .code-filters {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }}
+    .filter-pill {{
+      border: 1px solid var(--line); background: rgba(255,255,255,0.75); border-radius: 999px;
+      padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--ink-muted);
+    }}
+    .filter-pill.is-active {{ background: var(--cobalt); color: #fff; border-color: var(--cobalt); }}
+    .viva-note {{
+      background: rgba(2,132,199,0.08); border: 1px solid rgba(2,132,199,0.25);
+      border-radius: 10px; padding: 11px 14px; font-size: 13px; line-height: 1.5;
+    }}
+    .fn-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px; }}
+    .fn-card {{
+      background: rgba(255,255,255,0.78); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px;
+    }}
+    .fn-card code {{ font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; color: var(--cobalt); }}
+    .fn-card p {{ margin: 3px 0 0; font-size: 12px; color: var(--ink-muted); line-height: 1.4; }}
+    .code-viewer-wrap {{
+      background: #0f172a; color: #e2e8f0; border-radius: 12px; border: 1px solid rgba(148,163,184,0.28);
+      overflow: hidden; display: flex; flex-direction: column;
+    }}
+    .code-viewer-bar {{
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 8px 14px; background: rgba(30,41,59,0.92); border-bottom: 1px solid rgba(148,163,184,0.2);
+      font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: #cbd5e1;
+    }}
+    .code-scroll {{
+      max-height: 460px; overflow: auto; padding: 10px 0;
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.55;
+    }}
+    .code-line {{ display: grid; grid-template-columns: 48px 1fr; padding: 0 14px 0 6px; }}
+    .code-line:hover {{ background: rgba(56,189,248,0.1); }}
+    .ln {{ text-align: right; padding-right: 12px; color: #64748b; user-select: none; }}
+    .lc {{ white-space: pre; overflow-wrap: normal; }}
   </style>
 </head>
 <body>
@@ -796,10 +1009,11 @@ def dashboard():
       <nav class="pill-nav" id="pill-nav" aria-label="Dedicated sections">
         <div class="pill-bg" id="pill-bg" aria-hidden="true"></div>
         <button type="button" class="pill-btn is-active" data-page="hub" onclick="goPage('hub')">00 · Hub</button>
-        <button type="button" class="pill-btn" data-page="data" onclick="goPage('data')">01 · Data &amp; Features</button>
-        <button type="button" class="pill-btn" data-page="studio" onclick="goPage('studio')">02 · ML Studio &amp; Sim</button>
-        <button type="button" class="pill-btn" data-page="benchmarks" onclick="goPage('benchmarks')">03 · Benchmarks &amp; Replay</button>
-        <button type="button" class="pill-btn" data-page="diagnostics" onclick="goPage('diagnostics')">04 · Gallery &amp; Team</button>
+        <button type="button" class="pill-btn" data-page="data" onclick="goPage('data')">01 · Data</button>
+        <button type="button" class="pill-btn" data-page="studio" onclick="goPage('studio')">02 · Studio</button>
+        <button type="button" class="pill-btn" data-page="benchmarks" onclick="goPage('benchmarks')">03 · Benchmarks</button>
+        <button type="button" class="pill-btn" data-page="diagnostics" onclick="goPage('diagnostics')">04 · Gallery</button>
+        <button type="button" class="pill-btn" data-page="code" onclick="goPage('code')">05 · Code</button>
       </nav>
 
       <div class="nav-actions">
@@ -825,6 +1039,7 @@ def dashboard():
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <button type="button" class="btn-primary" onclick="goPage('studio')">Launch Visual ML Studio →</button>
             <button type="button" class="btn-ghost" onclick="goPage('benchmarks')">Open Hurricane Sandy Replay</button>
+            <button type="button" class="btn-ghost" onclick="goPage('code')">&lt;/&gt; Explain Code</button>
           </div>
         </div>
 
@@ -885,6 +1100,15 @@ def dashboard():
           <div class="stage-meta"><span>All 4 Presenters</span><span>Open Gallery →</span></div>
         </button>
       </div>
+
+      <button type="button" class="glass-panel glass-interactive stage-card" onclick="goPage('code')" style="width:100%; margin-bottom:20px; flex-direction:row; align-items:center; gap:18px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:260px;">
+          <div class="stage-step" style="width:auto; justify-content:flex-start; gap:10px;"><span class="step-pill">STAGE 05 · CODE</span><span>Live Repository Walkthrough</span></div>
+          <h3 style="margin-bottom:4px;">Interactive Python Source &amp; Architecture Inspector</h3>
+          <p style="margin:0;">Inspect every live source file (<code>run_all.py</code>, <code>src/*.py</code>, <code>app.py</code>, <code>tests/test_smartride.py</code>) line-by-line with examiner talking points divided across all 4 presenters.</p>
+        </div>
+        <div class="stage-meta" style="border-top:none; padding-top:0; gap:16px;"><span>12 Verified Files · 4 Owners</span><span>Open Code Stage →</span></div>
+      </button>
 
       <div class="glass-panel presenter-strip">
         <div class="sec-label" style="margin-bottom:2px;">4-Person Viva Walkthrough — Click Any Presenter to Open Their Section</div>
@@ -1376,6 +1600,102 @@ def dashboard():
         </details>
       </div>
     </section>
+
+    <!-- ==================== PAGE 5: INTERACTIVE CODE WALKTHROUGH ==================== -->
+    <section id="page-code" class="page">
+      <div class="glass-panel page-head">
+        <div>
+          <div class="eyebrow" style="margin-bottom:6px;">Stage 05 of 05 · Source Code &amp; 4-Presenter Viva Walkthrough</div>
+          <h2>Interactive Code &amp; Architecture Explorer</h2>
+          <p>Filter by presenter, pick any Python module, and walk the examiner directly through real repository lines without leaving the presentation.</p>
+        </div>
+        <button type="button" class="btn-ghost" onclick="goPage('hub')">← Return to Overview Hub</button>
+      </div>
+
+      <div class="code-filters" id="code-filters">
+        <button type="button" class="filter-pill is-active" onclick="filterCodeModules('all', this)">All 12 Files</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('swattik', this)">Member 1 · Swattik (EDA)</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('priti', this)">Member 2 · Priti (Split &amp; Features)</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('pratyush', this)">Member 3 · Pratyush (Models &amp; Tuning)</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('soumyajyoti', this)">Team Lead · Soumyajyoti (Eval, SHAP &amp; App)</button>
+      </div>
+
+      <div class="glass-panel code-shell">
+        <aside class="code-nav" id="code-nav">
+          <button type="button" class="code-file-btn is-active" data-key="run_all" data-team="all swattik priti pratyush soumyajyoti" onclick="loadCodeModule('run_all', this)">
+            <div class="cf-name">run_all.py</div>
+            <div class="cf-meta">End-to-End Orchestrator · All 4</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="config" data-team="swattik priti" onclick="loadCodeModule('config', this)">
+            <div class="cf-name">src/config.py</div>
+            <div class="cf-meta">Seeds, Paths &amp; Leakage Guard</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="eda" data-team="swattik" onclick="loadCodeModule('eda', this)">
+            <div class="cf-name">src/eda.py</div>
+            <div class="cf-meta">Swattik · Audit, Mode/Var, SHA-256</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="preprocessing" data-team="priti" onclick="loadCodeModule('preprocessing', this)">
+            <div class="cf-name">src/preprocessing.py</div>
+            <div class="cf-meta">Priti · Chronological Split &amp; Scale</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="features" data-team="priti" onclick="loadCodeModule('features', this)">
+            <div class="cf-name">src/features.py</div>
+            <div class="cf-meta">Priti · Sin/Cos + Causal Lags</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="models" data-team="pratyush" onclick="loadCodeModule('models', this)">
+            <div class="cf-name">src/models.py</div>
+            <div class="cf-meta">Pratyush · 10 Candidate Pipelines</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="tuning" data-team="pratyush" onclick="loadCodeModule('tuning', this)">
+            <div class="cf-name">src/tuning.py</div>
+            <div class="cf-meta">Pratyush · TimeSeriesSplit + Search</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="advanced" data-team="pratyush soumyajyoti" onclick="loadCodeModule('advanced', this)">
+            <div class="cf-name">src/advanced_modeling.py</div>
+            <div class="cf-meta">Pratyush &amp; Soumyajyoti · Regime B &amp; CQR</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="evaluation" data-team="soumyajyoti" onclick="loadCodeModule('evaluation', this)">
+            <div class="cf-name">src/evaluation.py</div>
+            <div class="cf-meta">Soumyajyoti · Test Eval &amp; Ablation</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="app" data-team="soumyajyoti" onclick="loadCodeModule('app', this)">
+            <div class="cf-name">app.py</div>
+            <div class="cf-meta">Soumyajyoti · FastAPI, SHAP &amp; UI</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="predict" data-team="soumyajyoti" onclick="loadCodeModule('predict', this)">
+            <div class="cf-name">predict.py</div>
+            <div class="cf-meta">Soumyajyoti · Standalone CLI Demo</div>
+          </button>
+          <button type="button" class="code-file-btn" data-key="tests" data-team="soumyajyoti" onclick="loadCodeModule('tests', this)">
+            <div class="cf-name">tests/test_smartride.py</div>
+            <div class="cf-meta">Soumyajyoti · Leakage &amp; API Tests</div>
+          </button>
+        </aside>
+
+        <div class="code-main">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+            <div>
+              <div class="eyebrow" id="code-stage-badge" style="margin-bottom:6px;">Orchestration · run_all.py</div>
+              <h3 id="code-owner-heading" style="margin:0; font-size:20px;">All 4 Members — End-to-End Orchestrator</h3>
+            </div>
+            <span class="m-tag" id="code-line-count">Loading...</span>
+          </div>
+
+          <div class="viva-note" id="code-viva-note">Select a module on the left to inspect its implementation and examiner talking points.</div>
+          <div class="fn-grid" id="code-highlights"></div>
+
+          <div class="code-viewer-wrap">
+            <div class="code-viewer-bar">
+              <span id="code-filepath">run_all.py</span>
+              <span>Live Read From Workspace</span>
+            </div>
+            <div class="code-scroll" id="code-scroll">
+              <div style="padding:14px; color:#94a3b8;">Loading verified source code...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- COLLAPSIBLE PRESENTER CUE BAR -->
@@ -1390,12 +1710,13 @@ def dashboard():
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script>
 const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const PAGE_ORDER = ['hub', 'data', 'studio', 'benchmarks', 'diagnostics'];
+const PAGE_ORDER = ['hub', 'data', 'studio', 'benchmarks', 'diagnostics', 'code'];
 let currentPage = 'hub';
 let zoomLevel = 1.0;
 let activeRegime = 'A';
 let cachedCurve = null;
 let currentTotals = {{ total: 0, reg: 0, cas: 0 }};
+let codeLoadedOnce = false;
 
 const SPEAKER_CUES = {{
   hub: {{
@@ -1435,7 +1756,15 @@ const SPEAKER_CUES = {{
     points: [
       'Flip through key diagnostic figures (07 Model Comparison, 10 Residuals & Hourly MAE, 14 Efficiency Pareto, 15 Prediction Intervals).',
       'Summarize equal 4-member ownership across src/eda.py, src/features.py, src/models.py, and src/evaluation.py + app.py.',
-      'Keep Viva Quick-Notes open if the examiner asks about SelectKBest ablation or CQR drift.'
+      'Press ArrowRight (→) to enter Stage 05 and walk the examiner directly through the Python source code.'
+    ]
+  }},
+  code: {{
+    title: 'Presenter Cue (Stage 05 — Source Code Walkthrough · All 4 Members):',
+    points: [
+      'Start with run_all.py to show the 5-stage reproducible pipeline, then filter by Member 1 -> 2 -> 3 -> 4.',
+      'Point out the exact causal leakage guards: LEAKAGE_AND_ID_COLS in src/config.py, split_chronological() in src/preprocessing.py, and cnt.shift(1) in src/features.py.',
+      'Show _compute_local_contribs (pred_contribs=True) in app.py and tests/test_smartride.py to prove everything is tested and verified.'
     ]
   }}
 }};
@@ -1478,6 +1807,10 @@ function goPage(pageId) {{
   window.scrollTo({{ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' }});
   if (pageId === 'studio') requestAnimationFrame(drawWires);
   if (pageId === 'benchmarks') loadReplay(document.getElementById('replay-date').value);
+  if (pageId === 'code' && !codeLoadedOnce) {{
+    const activeBtn = document.querySelector('#code-nav .code-file-btn.is-active');
+    loadCodeModule(activeBtn ? activeBtn.dataset.key : 'run_all', activeBtn);
+  }}
   if (pageId === 'hub' || pageId === 'diagnostics') {{
     activeEl.querySelectorAll('.decrypt-name').forEach((el, i) => setTimeout(() => scrambleText(el), i * 110));
   }}
@@ -1798,6 +2131,48 @@ function scrambleText(el) {{
     if (iter >= target.length) clearInterval(el._timer);
     iter += 0.6;
   }}, 22);
+}}
+
+function escapeHtml(s) {{
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}}
+
+function filterCodeModules(team, btn) {{
+  document.querySelectorAll('#code-filters .filter-pill').forEach(b => b.classList.toggle('is-active', b === btn));
+  let firstVisible = null;
+  document.querySelectorAll('#code-nav .code-file-btn').forEach(b => {{
+    const teams = (b.dataset.team || '').split(' ');
+    const show = team === 'all' || teams.includes(team);
+    b.style.display = show ? 'block' : 'none';
+    if (show && !firstVisible) firstVisible = b;
+  }});
+  if (firstVisible) loadCodeModule(firstVisible.dataset.key, firstVisible);
+}}
+
+async function loadCodeModule(moduleKey, btn) {{
+  codeLoadedOnce = true;
+  document.querySelectorAll('#code-nav .code-file-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+  const scrollEl = document.getElementById('code-scroll');
+  scrollEl.innerHTML = '<div style="padding:14px; color:#94a3b8;">Loading live file...</div>';
+  try {{
+    const res = await fetch('/api/code/' + encodeURIComponent(moduleKey));
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Could not load module');
+    document.getElementById('code-stage-badge').textContent = `${{d.stage}} · ${{d.file}}`;
+    document.getElementById('code-owner-heading').textContent = `${{d.owner}} — ${{d.role}}`;
+    document.getElementById('code-line-count').textContent = `${{d.line_count}} lines`;
+    document.getElementById('code-viva-note').innerHTML = `<strong>Examiner Script:</strong> ${{escapeHtml(d.viva_note)}}`;
+    document.getElementById('code-filepath').textContent = d.file;
+    document.getElementById('code-highlights').innerHTML = (d.highlights || [])
+      .map(h => `<div class="fn-card"><code>${{escapeHtml(h.fn)}}</code><p>${{escapeHtml(h.desc)}}</p></div>`)
+      .join('');
+    const lines = (d.code || '').split('\n');
+    scrollEl.innerHTML = lines
+      .map((line, i) => `<div class="code-line"><span class="ln">${{i + 1}}</span><span class="lc">${{escapeHtml(line)}}</span></div>`)
+      .join('');
+  }} catch (err) {{
+    scrollEl.innerHTML = `<div style="padding:14px; color:#f87171;">Error: ${{escapeHtml(err.message)}}</div>`;
+  }}
 }}
 
 window.addEventListener('DOMContentLoaded', () => {{

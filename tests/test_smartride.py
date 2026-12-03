@@ -59,6 +59,7 @@ class TestSmartRidePipeline(unittest.TestCase):
         client = TestClient(app)
         r_home = client.get("/")
         self.assertEqual(r_home.status_code, 200)
+        self.assertIn("page-code", r_home.text)
 
         r_pred = client.post(
             "/api/predict",
@@ -91,6 +92,13 @@ class TestSmartRidePipeline(unittest.TestCase):
         r_batch = client.post("/api/predict_csv", files={"file": ("sample.csv", r_sample.content, "text/csv")})
         self.assertEqual(r_batch.status_code, 200)
         self.assertIn("predicted_cnt", r_batch.text)
+
+        r_code = client.get("/api/code/features")
+        self.assertEqual(r_code.status_code, 200)
+        code_data = r_code.json()
+        self.assertEqual(code_data["file"], "src/features.py")
+        self.assertIn("engineer_causal_lag_features", code_data["code"])
+        self.assertEqual(client.get("/api/code/unknown_mod").status_code, 404)
 
 
 if __name__ == "__main__":
