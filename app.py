@@ -236,11 +236,13 @@ def dashboard():
       margin: 0 auto;
     }}
 
-    /* TOP NAV BAR */
+    /* TOP NAV BAR — #2 FLUTED GLASS */
     .topbar {{
       position: sticky; top: 0; z-index: 50;
-      background: rgba(13, 11, 10, 0.78);
-      backdrop-filter: blur(14px);
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0px, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 10px),
+        rgba(13, 11, 10, 0.78);
+      backdrop-filter: blur(16px) saturate(130%);
       border-bottom: 1px solid var(--line);
     }}
     .topbar-inner {{
@@ -273,7 +275,7 @@ def dashboard():
     }}
     .pill-link:hover, .pill-link.is-active {{ color: #120b09; }}
 
-    /* HERO WITH VANTA.JS WARM COPPER NET */
+    /* HERO — #13 CONTOUR LINES + #9 GRAINY GRADIENT + #2 FLUTED GLASS */
     .hero {{
       position: relative;
       min-height: 82vh;
@@ -282,11 +284,37 @@ def dashboard():
       padding: 56px 0 48px;
       border-bottom: 1px solid var(--line);
       overflow: hidden;
+      background:
+        radial-gradient(62% 70% at 18% 28%, rgba(224, 122, 95, 0.20), transparent 65%),
+        radial-gradient(50% 60% at 84% 72%, rgba(212, 163, 115, 0.14), transparent 65%),
+        radial-gradient(45% 50% at 62% 18%, rgba(129, 178, 154, 0.09), transparent 60%),
+        #0d0b0a;
     }}
-    #vanta-bg {{ position: absolute; inset: 0; z-index: 0; pointer-events: none; }}
+    .grain-layer {{
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }}
+    .fluted-overlay {{
+      position: absolute; inset: 0; z-index: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(255, 245, 235, 0.018) 0px,
+        rgba(255, 245, 235, 0.018) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.85) 0%, transparent 92%);
+    }}
+    #contour-bg {{
+      position: absolute; inset: -6% -4%; width: 108%; height: 112%;
+      z-index: 0; pointer-events: none; will-change: transform;
+    }}
+    .contour-path {{
+      fill: none; stroke-linecap: round; will-change: stroke-dashoffset, opacity;
+    }}
     .hero-scrim {{
       position: absolute; inset: 0; z-index: 1; pointer-events: none;
-      background: radial-gradient(circle at 22% 42%, rgba(13,11,10,0.38), rgba(13,11,10,0.92) 78%);
+      background: radial-gradient(circle at 26% 42%, transparent 20%, rgba(13,11,10,0.78) 85%);
     }}
     .hero-grid {{
       position: relative; z-index: 2;
@@ -514,6 +542,7 @@ def dashboard():
   </style>
 </head>
 <body>
+  <div class="grain-layer" aria-hidden="true"></div>
   <a class="skip-link" href="#simulator">Skip to simulator</a>
 
   <nav class="topbar" aria-label="Primary navigation">
@@ -532,7 +561,20 @@ def dashboard():
   </nav>
 
   <section class="hero">
-    <div id="vanta-bg" aria-hidden="true"></div>
+    <div class="fluted-overlay" aria-hidden="true"></div>
+    <svg id="contour-bg" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <g id="contour-group">
+        <path class="contour-path" stroke="rgba(212,163,115,0.22)" stroke-width="1.2" d="M-80 180 C 180 90, 380 290, 660 210 C 920 135, 1120 40, 1520 140" />
+        <path class="contour-path" stroke="rgba(224,122,95,0.20)" stroke-width="1.2" d="M-80 250 C 210 160, 420 350, 710 265 C 980 185, 1180 105, 1520 205" />
+        <path class="contour-path" stroke="rgba(212,163,115,0.16)" stroke-width="1.1" d="M-80 325 C 240 230, 460 410, 760 325 C 1030 245, 1220 180, 1520 275" />
+        <path class="contour-path" stroke="rgba(129,178,154,0.16)" stroke-width="1.1" d="M-80 410 C 270 315, 510 475, 810 390 C 1080 315, 1260 260, 1520 355" />
+        <path class="contour-path" stroke="rgba(224,122,95,0.15)" stroke-width="1.1" d="M-80 495 C 300 405, 560 545, 860 460 C 1120 385, 1300 340, 1520 435" />
+        <path class="contour-path" stroke="rgba(212,163,115,0.13)" stroke-width="1.0" d="M-80 580 C 330 495, 610 615, 910 535 C 1160 465, 1340 425, 1520 515" />
+        <path class="contour-path" stroke="rgba(212,163,115,0.18)" stroke-width="1.2" d="M880 790 C 920 560, 1080 440, 1240 480 C 1390 520, 1430 670, 1330 790" />
+        <path class="contour-path" stroke="rgba(224,122,95,0.16)" stroke-width="1.1" d="M960 790 C 990 610, 1110 515, 1230 545 C 1340 575, 1365 685, 1285 790" />
+        <path class="contour-path" stroke="rgba(129,178,154,0.15)" stroke-width="1.0" d="M160 -40 C 220 120, 130 220, 260 310 C 390 400, 560 310, 620 430" />
+      </g>
+    </svg>
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="container hero-grid">
       <div>
@@ -838,9 +880,7 @@ def dashboard():
     <span>UCI Bike Sharing Dataset (17,379 hourly records) · Reproducible Seed 42</span>
   </footer>
 
-  <!-- Animation & WebGL Libraries -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.24/dist/vanta.net.min.js"></script>
+  <!-- Animation Libraries (GSAP + ScrollTrigger + Lenis) -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
@@ -917,16 +957,37 @@ function scrollToId(e, sel) {{
   }}, {{ passive: true }});
 }})();
 
-// 2. Vanta.js WebGL NET in Warm Copper/Gold
-if (!prefersReduced && window.VANTA && window.VANTA.NET) {{
-  VANTA.NET({{
-    el: '#vanta-bg',
-    mouseControls: true, touchControls: true, gyroControls: false,
-    minHeight: 200.0, minWidth: 200.0, scale: 1.0, scaleMobile: 1.0,
-    color: 0xe07a5f,
-    backgroundColor: 0x0d0b0a,
-    points: 11.0, maxDistance: 21.0, spacing: 17.0, showDots: true
+// 2. GSAP-Powered Topographic Contour Lines + 60fps quickTo Mouse Parallax
+if (!prefersReduced && window.gsap) {{
+  const contours = gsap.utils.toArray('.contour-path');
+  contours.forEach(p => {{
+    const len = p.getTotalLength();
+    gsap.set(p, {{ strokeDasharray: len, strokeDashoffset: len }});
   }});
+  gsap.to(contours, {{
+    strokeDashoffset: 0,
+    duration: 1.9,
+    stagger: 0.08,
+    ease: 'power2.out'
+  }});
+
+  // Subtle compositor-only mouse parallax on contour map
+  const xTo = gsap.quickTo('#contour-group', 'x', {{ duration: 0.9, ease: 'power3.out' }});
+  const yTo = gsap.quickTo('#contour-group', 'y', {{ duration: 0.9, ease: 'power3.out' }});
+  document.querySelector('.hero').addEventListener('mousemove', e => {{
+    const nx = (e.clientX / window.innerWidth - 0.5) * -22;
+    const ny = (e.clientY / window.innerHeight - 0.5) * -14;
+    xTo(nx);
+    yTo(ny);
+  }}, {{ passive: true }});
+
+  if (window.ScrollTrigger) {{
+    gsap.to('#contour-bg', {{
+      yPercent: 10,
+      ease: 'none',
+      scrollTrigger: {{ trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 0.8 }}
+    }});
+  }}
 }}
 
 // 3. ReactBits SpotlightCards + 3D Tilt on Team Cards + Magnetic Buttons
