@@ -101,6 +101,7 @@ def run_decomposition_and_regime_experiments(
     joblib.dump(
         {"casual": casual_pipe, "registered": reg_pipe},
         OUTPUTS_DIR / "decomposed_pipelines.joblib",
+        compress=3,
     )
 
     # 4. Regime B: Causal Lagged Operational Dispatch (drop initial 24 warmup rows)
@@ -132,6 +133,7 @@ def run_decomposition_and_regime_experiments(
     joblib.dump(
         {"casual": b_casual_pipe, "registered": b_reg_pipe},
         OUTPUTS_DIR / "decomposed_regime_b.joblib",
+        compress=3,
     )
 
     pred_b = np.maximum(0.0, b_casual_pipe.predict(X_test_b)) + np.maximum(
@@ -284,7 +286,7 @@ def run_uncertainty_quantification(
         q_pipes[key] = pipe
         q_preds[key] = np.maximum(0.0, pipe.predict(X_test))
 
-    joblib.dump(q_pipes, OUTPUTS_DIR / "quantile_pipelines.joblib")
+    joblib.dump(q_pipes, OUTPUTS_DIR / "quantile_pipelines.joblib", compress=3)
 
     p50 = q_preds["p50"]
     raw_p10 = np.minimum(q_preds["p10"], p50)

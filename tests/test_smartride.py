@@ -16,7 +16,7 @@ import unittest
 import numpy as np
 from fastapi.testclient import TestClient
 
-from app import app
+from app import DECOMP_A, DECOMP_B, PredictRequest, app
 from src.config import DATA_PATH, LEAKAGE_AND_ID_COLS
 from src.features import engineer_causal_lag_features, engineer_features
 from src.preprocessing import (
@@ -100,6 +100,39 @@ class TestSmartRidePipeline(unittest.TestCase):
         self.assertEqual(code_data["file"], "src/features.py")
         self.assertIn("engineer_causal_lag_features", code_data["code"])
         self.assertEqual(client.get("/api/code/unknown_mod").status_code, 404)
+
+        r_health = client.get("/health")
+        self.assertEqual(r_health.status_code, 200)
+        self.assertEqual(r_health.json()["status"], "ok")
+
+    def test_fast_inference_matches_sklearn_pipeline(self) -> None:
+        client = TestClient(app)
+        req = PredictRequest(hr=8, season=3, mnth=9, workingday=1, temp_c=24.0, regime="B", lag_1h=300.0, lag_2h=270.0, lag_24h=520.0)
+        import pandas as pd
+
+        row = {
+            "season": req.season, "yr": req.yr, "mnth": req.mnth, "hr": req.hr,
+            "holiday": req.holiday, "weekday": req.weekday, "workingday": req.workingday,
+            "weathersit": req.weathersit, "temp": req.temp_c / 41.0, "atemp": req.temp_c / 41.0,
+            "hum": req.hum_pct / 100.0, "windspeed": req.wind_kmh / 67.0,
+        }
+        X_a = engineer_features(pd.DataFrame([row]))
+        exp_a = float(np.maximum(0.0, DECOMP_A["casual"].predict(X_a)[0]) + np.maximum(0.0, DECOMP_A["registered"].predict(X_a)[0]))
+        got_a = client.post("/api/predict", json={**req.model_dump(), "regime": "A"}).json()["total"]
+        self.assertAlmostEqual(got_a, round(exp_a, 1), places=1)
+
+        if DECOMP_B is not None:
+            X_b = X_a.copy()
+            vals = [req.lag_1h, req.lag_2h, req.lag_24h]
+            X_b["lag_1h"] = req.lag_1h
+            X_b["lag_2h"] = req.lag_2h
+            X_b["lag_24h"] = req.lag_24h
+            X_b["rolling_mean_3h"] = float(np.mean(vals))
+            X_b["rolling_std_3h"] = float(np.std(vals, ddof=1))
+            X_b["rolling_mean_24h"] = req.lag_24h
+            exp_b = float(np.maximum(0.0, DECOMP_B["casual"].predict(X_b)[0]) + np.maximum(0.0, DECOMP_B["registered"].predict(X_b)[0]))
+            got_b = client.post("/api/predict", json=req.model_dump()).json()["total"]
+            self.assertAlmostEqual(got_b, round(exp_b, 1), places=1)
 
 
 if __name__ == "__main__":

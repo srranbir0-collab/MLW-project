@@ -104,7 +104,7 @@ def evaluate_all_models_on_test(
     # Select final winner strictly by lowest CV Mean MAE (no test-set leakage!)
     best_model_name = results_df.iloc[0]["Model"]
     best_pipeline = fitted_pipelines[best_model_name]
-    joblib.dump(best_pipeline, MODEL_PATH)
+    joblib.dump(best_pipeline, MODEL_PATH, compress=3)
 
     return results_df, best_model_name, best_pipeline, test_predictions[best_model_name]
 

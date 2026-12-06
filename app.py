@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import io
 import os
+from functools import lru_cache
 from pathlib import Path
 
 import joblib
@@ -31,7 +32,8 @@ import pandas as pd
 import uvicorn
 import xgboost as xgb
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -173,14 +175,22 @@ CODE_MODULES: dict[str, dict] = {
 }
 
 
+class CachedStaticFiles(StaticFiles):
+    async def get_response(self, path: str, scope):
+        resp = await super().get_response(path, scope)
+        if resp.status_code == 200:
+            resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
+
+
 app = FastAPI(title="SmartRide — Glassmorphism ML Studio")
+app.add_middleware(GZipMiddleware, minimum_size=800)
 if FIGURES_DIR.exists():
-    app.mount("/figures", StaticFiles(directory=str(FIGURES_DIR)), name="figures")
+    app.mount("/figures", CachedStaticFiles(directory=str(FIGURES_DIR)), name="figures")
 
 
-@app.get("/api/code/{module_key}")
-def get_code_module(module_key: str):
-    """Return verified live repository source code and viva notes for an allowlisted module."""
+@lru_cache(maxsize=32)
+def _load_code_module_cached(module_key: str) -> dict:
     meta = CODE_MODULES.get(module_key)
     if meta is None:
         raise HTTPException(status_code=404, detail=f"Unknown code module '{module_key}'.")
@@ -200,10 +210,94 @@ def get_code_module(module_key: str):
         "code": "\n".join(source_lines),
     }
 
+
+@app.get("/api/code/{module_key}")
+def get_code_module(module_key: str):
+    """Return cached repository source code and viva notes for an allowlisted module."""
+    return _load_code_module_cached(module_key)
+
+
+@app.get("/health")
+def health_check():
+    """Lightweight health endpoint for cloud readiness checks."""
+    return {"status": "ok", "regime_b_loaded": DECOMP_B is not None}
+
+
 DECOMP_A = joblib.load(OUTPUTS_DIR / "decomposed_pipelines.joblib")
 DECOMP_B_PATH = OUTPUTS_DIR / "decomposed_regime_b.joblib"
 DECOMP_B = joblib.load(DECOMP_B_PATH) if DECOMP_B_PATH.exists() else None
 UQ = joblib.load(OUTPUTS_DIR / "quantile_pipelines.joblib")
+
+
+def _extract_decomp_bundle(pipes: dict) -> dict:
+    prep = pipes["casual"].named_steps["preprocessor"]
+    scaler = prep.named_transformers_["num"]
+    cats = list(prep.named_transformers_["cat"].categories_[0])
+    cat_index = {c: i for i, c in enumerate(cats)}
+    clean_names = []
+    for raw in prep.get_feature_names_out():
+        c = raw.replace("num__", "").replace("cat__", "")
+        clean_names.append("time_period" if c.startswith("time_period_") else c)
+    return {
+        "mean": scaler.mean_.astype(np.float64),
+        "scale": scaler.scale_.astype(np.float64),
+        "cat_index": cat_index,
+        "n_cats": len(cats),
+        "clean_names": clean_names,
+        "boosters": {
+            "casual": pipes["casual"].named_steps["model"].regressor_.get_booster(),
+            "registered": pipes["registered"].named_steps["model"].regressor_.get_booster(),
+        },
+    }
+
+
+_BUNDLE_A = _extract_decomp_bundle(DECOMP_A)
+_BUNDLE_B = _extract_decomp_bundle(DECOMP_B) if DECOMP_B is not None else None
+_UQ_MODELS = {
+    "p10": UQ["p10"].named_steps["model"],
+    "p90": UQ["p90"].named_steps["model"],
+    "q_hat": float(UQ.get("q_hat", 0.0)),
+}
+
+
+def _build_replay_cache() -> tuple[dict[str, dict], tuple[str, str]]:
+    replay_path = TABLES_DIR / "test_replay_series.csv"
+    if not replay_path.exists():
+        return {}, ("", "")
+    df = pd.read_csv(replay_path)
+    dates = sorted(df["dteday"].unique().tolist())
+    cache: dict[str, dict] = {}
+    has_p10 = "p10_cqr" in df.columns
+    has_p90 = "p90_cqr" in df.columns
+    for d, sub in df.groupby("dteday", sort=False):
+        sub_s = sub.sort_values("hr")
+        actual = sub_s["actual_cnt"].to_numpy()
+        reg_a = sub_s["pred_regime_a"].to_numpy()
+        reg_b = sub_s["pred_regime_b"].to_numpy()
+        cache[str(d)] = {
+            "date": str(d),
+            "hours": sub_s["hr"].astype(int).tolist(),
+            "actual": actual.astype(int).tolist(),
+            "regime_a": np.round(reg_a, 1).tolist(),
+            "regime_b": np.round(reg_b, 1).tolist(),
+            "p10": np.round(sub_s["p10_cqr"].to_numpy(), 1).tolist() if has_p10 else [],
+            "p90": np.round(sub_s["p90_cqr"].to_numpy(), 1).tolist() if has_p90 else [],
+            "mae_a": round(float(np.mean(np.abs(actual - reg_a))), 2),
+            "mae_b": round(float(np.mean(np.abs(actual - reg_b))), 2),
+        }
+    return cache, (dates[0], dates[-1])
+
+
+_REPLAY_BY_DATE, _REPLAY_RANGE = _build_replay_cache()
+_SAMPLE_CSV_BYTES = pd.DataFrame(
+    [
+        {"season": 3, "yr": 1, "mnth": 9, "hr": 8, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.62, "atemp": 0.60, "hum": 0.55, "windspeed": 0.15},
+        {"season": 3, "yr": 1, "mnth": 9, "hr": 12, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.72, "atemp": 0.68, "hum": 0.45, "windspeed": 0.18},
+        {"season": 3, "yr": 1, "mnth": 9, "hr": 17, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 2, "temp": 0.68, "atemp": 0.65, "hum": 0.58, "windspeed": 0.22},
+        {"season": 3, "yr": 1, "mnth": 9, "hr": 22, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.56, "atemp": 0.54, "hum": 0.65, "windspeed": 0.12},
+        {"season": 3, "yr": 1, "mnth": 9, "hr": 14, "holiday": 0, "weekday": 6, "workingday": 0, "weathersit": 1, "temp": 0.76, "atemp": 0.72, "hum": 0.48, "windspeed": 0.16},
+    ]
+).to_csv(index=False).encode("utf-8")
 
 
 class PredictRequest(BaseModel):
@@ -225,63 +319,106 @@ class PredictRequest(BaseModel):
     fleet_capacity: int = 500
 
 
-def _build_feature_row(req: PredictRequest, hour_override: int | None = None) -> dict:
+_RUSH_HOURS = {7, 8, 9, 16, 17, 18, 19}
+
+
+def _time_period_str(hour: int) -> str:
+    if 6 <= hour <= 11:
+        return "morning"
+    if 12 <= hour <= 16:
+        return "afternoon"
+    if 17 <= hour <= 20:
+        return "evening"
+    return "night"
+
+
+def _build_transformed_matrices(req: PredictRequest, hours: list[int], use_b: bool) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Build exact preprocessed feature matrices for Regime A (27 cols) and optional Regime B (33 cols)
+    in vectorized NumPy without DataFrame / ColumnTransformer allocation overhead.
+    """
+    n = len(hours)
+    hr_arr = np.asarray(hours, dtype=np.float64)
+    workingday = 0.0 if req.holiday == 1 else float(req.workingday)
     temp_norm = float(np.clip(req.temp_c / 41.0, 0.0, 1.0))
-    return {
-        "season": req.season,
-        "yr": req.yr,
-        "mnth": req.mnth,
-        "hr": req.hr if hour_override is None else hour_override,
-        "holiday": req.holiday,
-        "weekday": req.weekday,
-        "workingday": 0 if req.holiday == 1 else req.workingday,
-        "weathersit": req.weathersit,
-        "temp": temp_norm,
-        "atemp": temp_norm,
-        "hum": float(np.clip(req.hum_pct / 100.0, 0.0, 1.0)),
-        "windspeed": float(np.clip(req.wind_kmh / 67.0, 0.0, 1.0)),
-    }
+    hum_norm = float(np.clip(req.hum_pct / 100.0, 0.0, 1.0))
+    wind_norm = float(np.clip(req.wind_kmh / 67.0, 0.0, 1.0))
+
+    hr_ang = (2.0 * np.pi / 24.0) * hr_arr
+    wd_ang = (2.0 * np.pi / 7.0) * float(req.weekday)
+    mn_ang = (2.0 * np.pi / 12.0) * float(req.mnth - 1)
+
+    num_a = np.empty((n, 23), dtype=np.float64)
+    num_a[:, 0] = float(req.season)
+    num_a[:, 1] = float(req.yr)
+    num_a[:, 2] = float(req.mnth)
+    num_a[:, 3] = hr_arr
+    num_a[:, 4] = float(req.holiday)
+    num_a[:, 5] = float(req.weekday)
+    num_a[:, 6] = workingday
+    num_a[:, 7] = float(req.weathersit)
+    num_a[:, 8] = temp_norm
+    num_a[:, 9] = temp_norm
+    num_a[:, 10] = hum_norm
+    num_a[:, 11] = wind_norm
+    num_a[:, 12] = np.sin(hr_ang)
+    num_a[:, 13] = np.cos(hr_ang)
+    num_a[:, 14] = float(np.sin(wd_ang))
+    num_a[:, 15] = float(np.cos(wd_ang))
+    num_a[:, 16] = float(np.sin(mn_ang))
+    num_a[:, 17] = float(np.cos(mn_ang))
+    num_a[:, 18] = 1.0 if req.weekday in (0, 6) else 0.0
+    if workingday == 1.0:
+        num_a[:, 19] = np.array([1.0 if h in _RUSH_HOURS else 0.0 for h in hours], dtype=np.float64)
+    else:
+        num_a[:, 19] = 0.0
+    num_a[:, 20] = temp_norm * hum_norm
+    num_a[:, 21] = temp_norm * wind_norm
+    num_a[:, 22] = 0.0  # temp - atemp
+
+    ohe = np.zeros((n, _BUNDLE_A["n_cats"]), dtype=np.float64)
+    cat_idx = _BUNDLE_A["cat_index"]
+    for i, h in enumerate(hours):
+        col_i = cat_idx.get(_time_period_str(h))
+        if col_i is not None:
+            ohe[i, col_i] = 1.0
+
+    X_a_np = np.hstack([(num_a - _BUNDLE_A["mean"]) / _BUNDLE_A["scale"], ohe])
+    if not use_b or _BUNDLE_B is None:
+        return X_a_np, X_a_np
+
+    roll_vals = (float(req.lag_1h), float(req.lag_2h), float(req.lag_24h))
+    num_b = np.empty((n, 29), dtype=np.float64)
+    num_b[:, :23] = num_a
+    num_b[:, 23] = float(req.lag_1h)
+    num_b[:, 24] = float(req.lag_2h)
+    num_b[:, 25] = float(req.lag_24h)
+    num_b[:, 26] = float(np.mean(roll_vals))
+    num_b[:, 27] = float(np.std(roll_vals, ddof=1))
+    num_b[:, 28] = float(req.lag_24h)
+    X_b_np = np.hstack([(num_b - _BUNDLE_B["mean"]) / _BUNDLE_B["scale"], ohe])
+    return X_a_np, X_b_np
 
 
-def _augment_regime_b(X_a: pd.DataFrame, req: PredictRequest) -> pd.DataFrame:
-    X_b = X_a.copy()
-    roll_vals = [req.lag_1h, req.lag_2h, req.lag_24h]
-    X_b["lag_1h"] = float(req.lag_1h)
-    X_b["lag_2h"] = float(req.lag_2h)
-    X_b["lag_24h"] = float(req.lag_24h)
-    X_b["rolling_mean_3h"] = float(np.mean(roll_vals))
-    X_b["rolling_std_3h"] = float(np.std(roll_vals, ddof=1))
-    X_b["rolling_mean_24h"] = float(req.lag_24h)
-    return X_b
-
-
-def _compute_local_contribs(pipes: dict, X_in: pd.DataFrame) -> list[dict]:
+def _compute_local_contribs(bundle: dict, X_np: np.ndarray, casual_val: float, reg_val: float) -> list[dict]:
     """
     Compute exact XGBoost TreeSHAP (pred_contribs=True) attributions for casual + registered
     and map log-space Shapley values proportionally into bikes/hour contributions.
     """
     agg: dict[str, float] = {}
-    for key in ("casual", "registered"):
-        pipe = pipes[key]
-        prep = pipe.named_steps["preprocessor"]
-        ttr = pipe.named_steps["model"]
-        xgb_reg = ttr.regressor_
-        X_trans = prep.transform(X_in)
-        feat_names = list(prep.get_feature_names_out())
+    pred_map = {"casual": casual_val, "registered": reg_val}
+    dmat = xgb.DMatrix(X_np)
+    clean_names = bundle["clean_names"]
 
-        contribs = xgb_reg.get_booster().predict(xgb.DMatrix(X_trans), pred_contribs=True)[0]
+    for key in ("casual", "registered"):
+        contribs = bundle["boosters"][key].predict(dmat, pred_contribs=True)[0]
         feat_c = contribs[:-1]
-        bias_log = float(contribs[-1])
-        pred_val = float(np.maximum(0.0, pipe.predict(X_in)[0]))
-        base_val = float(np.expm1(bias_log))
-        delta = pred_val - base_val
+        base_val = float(np.expm1(float(contribs[-1])))
+        delta = pred_map[key] - base_val
         sum_c = float(np.sum(feat_c))
         scale = (delta / sum_c) if abs(sum_c) > 1e-6 else 0.0
 
-        for raw_name, val in zip(feat_names, feat_c):
-            clean = raw_name.replace("num__", "").replace("cat__", "")
-            if clean.startswith("time_period_"):
-                clean = "time_period"
+        for clean, val in zip(clean_names, feat_c):
             agg[clean] = agg.get(clean, 0.0) + float(val) * scale
 
     ranked = sorted(agg.items(), key=lambda kv: abs(kv[1]), reverse=True)[:7]
@@ -290,22 +427,21 @@ def _compute_local_contribs(pipes: dict, X_in: pd.DataFrame) -> list[dict]:
 
 @app.post("/api/predict")
 def predict_demand(req: PredictRequest):
-    row = pd.DataFrame([_build_feature_row(req)])
-    X_a = engineer_features(row)
+    use_b = req.regime.upper() == "B" and _BUNDLE_B is not None
+    X_a_np, X_in_np = _build_transformed_matrices(req, [req.hr], use_b)
+    bundle = _BUNDLE_B if use_b and _BUNDLE_B is not None else _BUNDLE_A
 
-    use_b = req.regime.upper() == "B" and DECOMP_B is not None
-    pipes = DECOMP_B if use_b else DECOMP_A
-    X_in = _augment_regime_b(X_a, req) if use_b else X_a
-
-    casual = float(np.maximum(0.0, pipes["casual"].predict(X_in)[0]))
-    registered = float(np.maximum(0.0, pipes["registered"].predict(X_in)[0]))
+    casual = float(np.maximum(0.0, np.expm1(bundle["boosters"]["casual"].inplace_predict(X_in_np)[0])))
+    registered = float(np.maximum(0.0, np.expm1(bundle["boosters"]["registered"].inplace_predict(X_in_np)[0])))
     total = casual + registered
 
-    q_hat = float(UQ.get("q_hat", 0.0))
-    p10 = float(np.maximum(0.0, min(total, UQ["p10"].predict(X_a)[0]) - q_hat))
-    p90 = float(np.maximum(total, UQ["p90"].predict(X_a)[0] + q_hat))
+    q_hat = _UQ_MODELS["q_hat"]
+    p10_raw = float(_UQ_MODELS["p10"].predict(X_a_np)[0])
+    p90_raw = float(_UQ_MODELS["p90"].predict(X_a_np)[0])
+    p10 = float(np.maximum(0.0, min(total, p10_raw) - q_hat))
+    p90 = float(np.maximum(total, p90_raw + q_hat))
 
-    contribs = _compute_local_contribs(pipes, X_in)
+    contribs = _compute_local_contribs(bundle, X_in_np, casual, registered)
 
     shortage_gap = round(p90 - req.fleet_capacity, 1)
     if p90 > req.fleet_capacity:
@@ -335,22 +471,20 @@ def predict_demand(req: PredictRequest):
 @app.post("/api/day_curve")
 def predict_day_curve(req: PredictRequest):
     """Predict all 24 hours (0-23) for Regime A or Regime B plus CQR envelope."""
-    rows = pd.DataFrame([_build_feature_row(req, hour_override=h) for h in range(24)])
-    X_day_a = engineer_features(rows)
+    use_b = req.regime.upper() == "B" and _BUNDLE_B is not None
+    hours = list(range(24))
+    X_day_a, X_day_b = _build_transformed_matrices(req, hours, use_b)
 
-    q_hat = float(UQ.get("q_hat", 0.0))
-    total_a = np.maximum(0.0, DECOMP_A["casual"].predict(X_day_a)) + np.maximum(
-        0.0, DECOMP_A["registered"].predict(X_day_a)
+    total_a = np.maximum(0.0, np.expm1(_BUNDLE_A["boosters"]["casual"].inplace_predict(X_day_a))) + np.maximum(
+        0.0, np.expm1(_BUNDLE_A["boosters"]["registered"].inplace_predict(X_day_a))
     )
-    p10 = np.maximum(0.0, np.minimum(total_a, UQ["p10"].predict(X_day_a)) - q_hat)
-    p90 = np.maximum(total_a, UQ["p90"].predict(X_day_a) + q_hat)
+    q_hat = _UQ_MODELS["q_hat"]
+    p10 = np.maximum(0.0, np.minimum(total_a, _UQ_MODELS["p10"].predict(X_day_a)) - q_hat)
+    p90 = np.maximum(total_a, _UQ_MODELS["p90"].predict(X_day_a) + q_hat)
 
-    use_b = req.regime.upper() == "B" and DECOMP_B is not None
-    if use_b:
-        # Roll forward causally across 24h using user's anchor lags at selected hour
-        X_day_b = _augment_regime_b(X_day_a, req)
-        total_out = np.maximum(0.0, DECOMP_B["casual"].predict(X_day_b)) + np.maximum(
-            0.0, DECOMP_B["registered"].predict(X_day_b)
+    if use_b and _BUNDLE_B is not None:
+        total_out = np.maximum(0.0, np.expm1(_BUNDLE_B["boosters"]["casual"].inplace_predict(X_day_b))) + np.maximum(
+            0.0, np.expm1(_BUNDLE_B["boosters"]["registered"].inplace_predict(X_day_b))
         )
     else:
         total_out = total_a
@@ -358,7 +492,7 @@ def predict_day_curve(req: PredictRequest):
     shortage_hours = [int(h) for h, hi in enumerate(p90) if hi > req.fleet_capacity]
 
     return {
-        "hours": list(range(24)),
+        "hours": hours,
         "total": [round(float(v), 1) for v in total_out],
         "p10": [round(float(v), 1) for v in p10],
         "p90": [round(float(v), 1) for v in p90],
@@ -369,49 +503,23 @@ def predict_day_curve(req: PredictRequest):
 
 @app.get("/api/replay")
 def get_historical_replay(date: str = Query("2012-10-29")):
-    """Return actual vs Regime A vs Regime B vs CQR for any held-out test date."""
-    replay_path = TABLES_DIR / "test_replay_series.csv"
-    if not replay_path.exists():
+    """Return pre-indexed actual vs Regime A vs Regime B vs CQR for any held-out test date."""
+    if not _REPLAY_BY_DATE:
         raise HTTPException(status_code=404, detail="Replay table not generated yet.")
-    df = pd.read_csv(replay_path)
-    sub = df[df["dteday"] == date].sort_values("hr")
-    if sub.empty:
-        available = sorted(df["dteday"].unique().tolist())
+    payload = _REPLAY_BY_DATE.get(date)
+    if payload is None:
         raise HTTPException(
             status_code=404,
-            detail=f"Date {date} not in test window ({available[0]} to {available[-1]}).",
+            detail=f"Date {date} not in test window ({_REPLAY_RANGE[0]} to {_REPLAY_RANGE[1]}).",
         )
-    mae_a = float(np.mean(np.abs(sub["actual_cnt"] - sub["pred_regime_a"])))
-    mae_b = float(np.mean(np.abs(sub["actual_cnt"] - sub["pred_regime_b"])))
-    return {
-        "date": date,
-        "hours": sub["hr"].astype(int).tolist(),
-        "actual": sub["actual_cnt"].astype(int).tolist(),
-        "regime_a": sub["pred_regime_a"].round(1).tolist(),
-        "regime_b": sub["pred_regime_b"].round(1).tolist(),
-        "p10": sub["p10_cqr"].round(1).tolist() if "p10_cqr" in sub.columns else [],
-        "p90": sub["p90_cqr"].round(1).tolist() if "p90_cqr" in sub.columns else [],
-        "mae_a": round(mae_a, 2),
-        "mae_b": round(mae_b, 2),
-    }
+    return payload
 
 
 @app.get("/api/sample_csv")
 def download_sample_csv():
-    """Provide a valid 5-row sample input CSV for testing batch scoring."""
-    sample = pd.DataFrame(
-        [
-            {"season": 3, "yr": 1, "mnth": 9, "hr": 8, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.62, "atemp": 0.60, "hum": 0.55, "windspeed": 0.15},
-            {"season": 3, "yr": 1, "mnth": 9, "hr": 12, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.72, "atemp": 0.68, "hum": 0.45, "windspeed": 0.18},
-            {"season": 3, "yr": 1, "mnth": 9, "hr": 17, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 2, "temp": 0.68, "atemp": 0.65, "hum": 0.58, "windspeed": 0.22},
-            {"season": 3, "yr": 1, "mnth": 9, "hr": 22, "holiday": 0, "weekday": 2, "workingday": 1, "weathersit": 1, "temp": 0.56, "atemp": 0.54, "hum": 0.65, "windspeed": 0.12},
-            {"season": 3, "yr": 1, "mnth": 9, "hr": 14, "holiday": 0, "weekday": 6, "workingday": 0, "weathersit": 1, "temp": 0.76, "atemp": 0.72, "hum": 0.48, "windspeed": 0.16},
-        ]
-    )
-    buf = io.StringIO()
-    sample.to_csv(buf, index=False)
-    return StreamingResponse(
-        iter([buf.getvalue()]),
+    """Serve pre-built 5-row sample input CSV template."""
+    return Response(
+        content=_SAMPLE_CSV_BYTES,
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=SmartRide_sample_input.csv"},
     )
@@ -491,6 +599,11 @@ def _build_heatmap_html() -> str:
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard():
+    return HTMLResponse(content=_render_dashboard_html())
+
+
+@lru_cache(maxsize=1)
+def _render_dashboard_html() -> str:
     dataset_rows = _read_table_rows("dataset_summary.csv")
     dataset_html = "".join(
         f"<tr><td>{r['Property']}</td><td class='mono'>{r['Value']}</td></tr>"
@@ -711,7 +824,7 @@ def dashboard():
       position: absolute; top: 4px; left: 4px; height: calc(100% - 8px); width: 0;
       border-radius: 999px; background: linear-gradient(135deg, var(--cobalt), var(--sky));
       box-shadow: 0 4px 16px rgba(15, 76, 129, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      pointer-events: none; z-index: 0;
+      pointer-events: none; z-index: 0; will-change: transform, width;
     }}
     .pill-btn {{
       position: relative; z-index: 1; appearance: none; border: none; background: transparent;
@@ -821,7 +934,7 @@ def dashboard():
     .grid-2 {{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }}
     .grid-asym {{ display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 18px; margin-bottom: 18px; }}
     @media (max-width: 980px) {{ .grid-2, .grid-asym {{ grid-template-columns: 1fr; }} }}
-    .pad {{ padding: 20px 22px; }}
+    .pad {{ padding: 20px 22px; overflow-x: auto; }}
     .sec-label {{
       font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.07em; color: var(--cobalt); margin: 0 0 12px;
@@ -1589,7 +1702,7 @@ def dashboard():
         <h3 class="sec-label">4.1 · Interactive Diagnostic Figure Explorer (15 High-DPI Figures)</h3>
         <div class="fig-chips">{fig_thumbs_html}</div>
         <div style="background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px;">
-          <img id="fig-preview" src="{first_fig}" alt="SmartRide Diagnostic Plot" style="width:100%; max-height:480px; object-fit:contain; display:block;" />
+          <img id="fig-preview" src="{first_fig}" decoding="async" alt="SmartRide Diagnostic Plot" style="width:100%; max-height:480px; object-fit:contain; display:block;" />
         </div>
       </div>
 
@@ -2055,30 +2168,58 @@ function renderSvg(curve, activeHr, animateDraw) {{
   }}
 }}
 
-async function onInputChange(refreshCurve) {{
-  const s = readState();
-  syncReadouts(s);
-  const pRes = await fetch('/api/predict', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(s) }});
-  const d = await pRes.json();
-  animateKpi('total', currentTotals.total, d.total);
-  animateKpi('registered', currentTotals.reg, d.registered);
-  animateKpi('casual', currentTotals.cas, d.casual);
-  currentTotals = {{ total: d.total, reg: d.registered, cas: d.casual }};
-  document.getElementById('interval').textContent = `CQR: [${{d.p10}}, ${{d.p90}}]`;
-  const sum = Math.max(0.1, d.total);
-  document.getElementById('reg_share').textContent = Math.round((d.registered / sum) * 100) + '% share';
-  document.getElementById('cas_share').textContent = Math.round((d.casual / sum) * 100) + '% share';
-  const advBox = document.getElementById('advisory-box');
-  advBox.className = 'advisory' + (d.status_level === 'surge' ? ' surge' : '');
-  document.getElementById('advisory').textContent = d.advisory;
-  renderShap(d.contribs);
+let simController = null;
+let simDebounceTimer = null;
+const REPLAY_CACHE = new Map();
+const CODE_CACHE = new Map();
 
-  let shouldDraw = false;
-  if (refreshCurve || !cachedCurve) {{
-    const cRes = await fetch('/api/day_curve', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(s) }});
-    cachedCurve = await cRes.json(); shouldDraw = true;
+async function _executePrediction(refreshCurve) {{
+  if (simController) simController.abort();
+  simController = new AbortController();
+  const signal = simController.signal;
+  const s = readState();
+  try {{
+    const pReq = fetch('/api/predict', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(s), signal }});
+    const cReq = (refreshCurve || !cachedCurve)
+      ? fetch('/api/day_curve', {{ method: 'POST', headers: {{ 'Content-Type': 'application/json' }}, body: JSON.stringify(s), signal }})
+      : null;
+
+    const pRes = await pReq;
+    const d = await pRes.json();
+    animateKpi('total', currentTotals.total, d.total);
+    animateKpi('registered', currentTotals.reg, d.registered);
+    animateKpi('casual', currentTotals.cas, d.casual);
+    currentTotals = {{ total: d.total, reg: d.registered, cas: d.casual }};
+    document.getElementById('interval').textContent = `CQR: [${{d.p10}}, ${{d.p90}}]`;
+    const sum = Math.max(0.1, d.total);
+    document.getElementById('reg_share').textContent = Math.round((d.registered / sum) * 100) + '% share';
+    document.getElementById('cas_share').textContent = Math.round((d.casual / sum) * 100) + '% share';
+    const advBox = document.getElementById('advisory-box');
+    advBox.className = 'advisory' + (d.status_level === 'surge' ? ' surge' : '');
+    document.getElementById('advisory').textContent = d.advisory;
+    renderShap(d.contribs);
+
+    let shouldDraw = false;
+    if (cReq) {{
+      const cRes = await cReq;
+      cachedCurve = await cRes.json();
+      shouldDraw = true;
+    }}
+    renderSvg(cachedCurve, s.hr, shouldDraw);
+  }} catch (err) {{
+    if (err && err.name === 'AbortError') return;
   }}
-  renderSvg(cachedCurve, s.hr, shouldDraw);
+}}
+
+function onInputChange(refreshCurve) {{
+  syncReadouts(readState());
+  if (cachedCurve && !refreshCurve) renderSvg(cachedCurve, +document.getElementById('hr').value, false);
+  clearTimeout(simDebounceTimer);
+  if (refreshCurve) {{
+    _executePrediction(true);
+  }} else {{
+    simDebounceTimer = setTimeout(() => _executePrediction(false), 35);
+  }}
 }}
 
 function applyPreset(hr, season, mnth, wd, hol, ws, temp, hum, wind) {{
@@ -2115,12 +2256,16 @@ async function uploadCsvBatch(e) {{
 // TIME-MACHINE REPLAY
 async function loadReplay(dateStr) {{
   document.getElementById('replay-date').value = dateStr;
-  const res = await fetch('/api/replay?date=' + encodeURIComponent(dateStr));
-  if (!res.ok) {{
-    document.getElementById('replay-metrics').textContent = 'No records for ' + dateStr;
-    return;
+  let d = REPLAY_CACHE.get(dateStr);
+  if (!d) {{
+    const res = await fetch('/api/replay?date=' + encodeURIComponent(dateStr));
+    if (!res.ok) {{
+      document.getElementById('replay-metrics').textContent = 'No records for ' + dateStr;
+      return;
+    }}
+    d = await res.json();
+    REPLAY_CACHE.set(dateStr, d);
   }}
-  const d = await res.json();
   document.getElementById('replay-metrics').textContent =
     `${{d.date}} · Regime A MAE: ${{d.mae_a}} bikes/hr · Regime B (Causal Lags) MAE: ${{d.mae_b}} bikes/hr`;
 
@@ -2189,11 +2334,17 @@ async function loadCodeModule(moduleKey, btn) {{
   codeLoadedOnce = true;
   document.querySelectorAll('#code-nav .code-file-btn').forEach(b => b.classList.toggle('is-active', b === btn));
   const scrollEl = document.getElementById('code-scroll');
-  scrollEl.innerHTML = '<div style="padding:14px; color:#94a3b8;">Loading live file...</div>';
+  let d = CODE_CACHE.get(moduleKey);
+  if (!d) {{
+    scrollEl.innerHTML = '<div style="padding:14px; color:#94a3b8;">Loading live file...</div>';
+  }}
   try {{
-    const res = await fetch('/api/code/' + encodeURIComponent(moduleKey));
-    const d = await res.json();
-    if (!res.ok) throw new Error(d.detail || 'Could not load module');
+    if (!d) {{
+      const res = await fetch('/api/code/' + encodeURIComponent(moduleKey));
+      d = await res.json();
+      if (!res.ok) throw new Error(d.detail || 'Could not load module');
+      CODE_CACHE.set(moduleKey, d);
+    }}
     document.getElementById('code-stage-badge').textContent = `${{d.stage}} · ${{d.file}}`;
     document.getElementById('code-owner-heading').textContent = `${{d.owner}} — ${{d.role}}`;
     document.getElementById('code-line-count').textContent = `${{d.line_count}} lines`;
