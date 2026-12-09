@@ -16,10 +16,9 @@ import pandas as pd
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GridSearchCV, RandomizedSearchCV, TimeSeriesSplit
 from sklearn.tree import DecisionTreeRegressor
-from xgboost import XGBRegressor
 
 from src.config import CV_SPLITS, RANDOM_STATE, TABLES_DIR
-from src.models import get_candidate_estimators, make_model_pipeline
+from src.models import XGBRegressor, get_candidate_estimators, make_model_pipeline
 
 
 def compute_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, float]:

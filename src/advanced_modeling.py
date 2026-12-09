@@ -21,11 +21,10 @@ import pandas as pd
 import seaborn as sns
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import HistGradientBoostingRegressor
-from xgboost import XGBRegressor
 
 from src.config import FIGURES_DIR, OUTPUTS_DIR, RANDOM_STATE, TABLES_DIR, TRAIN_DEV_RATIO
 from src.features import engineer_causal_lag_features
-from src.models import get_candidate_estimators, make_model_pipeline
+from src.models import XGBRegressor, get_candidate_estimators, make_model_pipeline
 from src.tuning import compute_metrics
 
 sns.set_theme(style="whitegrid", context="notebook")

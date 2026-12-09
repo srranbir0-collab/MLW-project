@@ -18,7 +18,51 @@ from sklearn.linear_model import LinearRegression, Ridge
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeRegressor
-from xgboost import XGBRegressor
+
+try:
+    from xgboost import XGBRegressor
+except ImportError:  # Fallback for browser WASM / Pyodide (JupyterLite) where C++ xgboost wheel is absent
+    from sklearn.base import BaseEstimator, RegressorMixin
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    class XGBRegressor(BaseEstimator, RegressorMixin):  # type: ignore[no-redef]
+        """Lightweight scikit-learn fallback when xgboost is unavailable (e.g. JupyterLite)."""
+
+        def __init__(
+            self,
+            n_estimators=350,
+            max_depth=5,
+            learning_rate=0.055,
+            subsample=0.88,
+            colsample_bytree=0.92,
+            reg_lambda=3.0,
+            tree_method="hist",
+            n_jobs=-1,
+            random_state=None,
+        ):
+            self.n_estimators = n_estimators
+            self.max_depth = max_depth
+            self.learning_rate = learning_rate
+            self.subsample = subsample
+            self.colsample_bytree = colsample_bytree
+            self.reg_lambda = reg_lambda
+            self.tree_method = tree_method
+            self.n_jobs = n_jobs
+            self.random_state = random_state
+
+        def fit(self, X, y):
+            self._est = HistGradientBoostingRegressor(
+                max_iter=self.n_estimators,
+                max_depth=self.max_depth,
+                learning_rate=self.learning_rate,
+                l2_regularization=self.reg_lambda,
+                random_state=self.random_state,
+            )
+            self._est.fit(X, y)
+            return self
+
+        def predict(self, X):
+            return self._est.predict(X)
 
 from src.config import RANDOM_STATE
 from src.preprocessing import build_preprocessor

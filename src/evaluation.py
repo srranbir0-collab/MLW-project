@@ -17,7 +17,6 @@ from sklearn.feature_selection import SelectKBest, f_regression
 from sklearn.inspection import permutation_importance
 from sklearn.model_selection import TimeSeriesSplit, learning_curve
 from sklearn.pipeline import Pipeline
-from xgboost import XGBRegressor
 
 from src.config import (
     CV_SPLITS,
@@ -27,7 +26,7 @@ from src.config import (
     SEASON_LABELS,
     TABLES_DIR,
 )
-from src.models import get_candidate_estimators, make_model_pipeline
+from src.models import XGBRegressor, get_candidate_estimators, make_model_pipeline
 from src.preprocessing import build_preprocessor
 from src.tuning import compute_metrics
 

@@ -30,7 +30,7 @@ class TestNotebookStructure(unittest.TestCase):
             src_lines = [
                 line for line in cell.get("source", []) if not line.lstrip().startswith("%")
             ]
-            ast.parse("".join(src_lines), filename=f"cell_{idx}")
+            compile("".join(src_lines), f"cell_{idx}", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
 
 
 class TestSmartRidePipeline(unittest.TestCase):
