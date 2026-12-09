@@ -6,14 +6,14 @@
 
 ---
 
-## Team Ownership
+## Team Members
 
-| Roll Number | Name | Primary Ownership |
-|---|---|---|
-| `25E102B91` | Pratyush Biswal | Feature Engineering, Chronological Split & Preprocessing Pipeline |
-| `25E102B55` | Swattik Bhattacharjee | EDA, Statistical Audits & Visual Storytelling |
-| `25E116D30` | Priti Pragya Pradhan | Model Progression, TimeSeriesSplit CV & Hyperparameter Tuning |
-| `25E118A71` | Soumyajyoti Ranbir | Held-Out Evaluation, Diagnostics, Decomposition & Conformal Intervals |
+| Roll Number | Name |
+|---|---|
+| `25E102B91` | Pratyush Biswal |
+| `25E102B55` | Swattik Bhattacharjee |
+| `25E116D30` | Priti Pragya Pradhan |
+| `25E118A71` | Soumyajyoti Ranbir |
 
 ---
 
