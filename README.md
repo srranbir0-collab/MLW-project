@@ -12,7 +12,7 @@
 |---|---|
 | `25E102B91` | Pratyush Biswal |
 | `25E102B55` | Swattik Bhattacharjee |
-| `25E116D30` | Priti Pragya Pradhan |
+| `25E116D30` | Priti Pragyan Pradhan |
 | `25E118A71` | Soumyajyoti Ranbir |
 
 ---
