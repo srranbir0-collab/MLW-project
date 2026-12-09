@@ -1265,22 +1265,22 @@ def _render_dashboard_html() -> str:
           <button type="button" class="p-chip" onclick="goPage('data')">
             <div class="id">MEMBER 01 · 25E102B55</div>
             <div class="name decrypt-name" data-text="Swattik Bhattacharjee">Swattik Bhattacharjee</div>
-            <div class="part">Stage 01 · Problem &amp; EDA (`src/eda.py`)</div>
+            <div class="part">Stage 01 · Problem Framing &amp; EDA</div>
           </button>
           <button type="button" class="p-chip" onclick="goPage('data')">
             <div class="id">MEMBER 02 · 25E116D30</div>
             <div class="name decrypt-name" data-text="Priti Pragya Pradhan">Priti Pragya Pradhan</div>
-            <div class="part">Stage 01 · Features &amp; Split (`src/features.py`)</div>
+            <div class="part">Stage 01 · Features &amp; Chronological Split</div>
           </button>
           <button type="button" class="p-chip" onclick="goPage('studio')">
             <div class="id">MEMBER 03 · 25E102B91</div>
             <div class="name decrypt-name" data-text="Pratyush Biswal">Pratyush Biswal</div>
-            <div class="part">Stage 02 · Models &amp; Regimes (`src/models.py`)</div>
+            <div class="part">Stage 02 · Models, Tuning &amp; Regimes</div>
           </button>
           <button type="button" class="p-chip" onclick="goPage('benchmarks')">
             <div class="id">TEAM LEAD · 25E118A71</div>
             <div class="name decrypt-name" data-text="Soumyajyoti Ranbir">Soumyajyoti Ranbir</div>
-            <div class="part">Stage 03/04 · CQR, SHAP &amp; Studio (`app.py`)</div>
+            <div class="part">Stage 03/04 · CQR, SHAP &amp; Live Studio</div>
           </button>
         </div>
       </div>
@@ -1712,28 +1712,28 @@ def _render_dashboard_html() -> str:
           <h3 class="m-name decrypt-name" data-text="Swattik Bhattacharjee">Swattik Bhattacharjee</h3>
           <div class="m-role">Data Audit, EDA &amp; Problem Framing</div>
           <p style="font-size:13px; color:var(--ink-muted); margin:0;">Chronological dataset audit, attribute schema with dtypes, target mode/variance stats, and 6 EDA figures.</p>
-          <div class="m-tags"><span class="m-tag">src/eda.py</span><span class="m-tag">Ch. 1 &amp; Ch. 4</span></div>
+          <div class="m-tags"><span class="m-tag">Ch. 1 &amp; Ch. 4</span></div>
         </article>
         <article class="glass-panel glass-interactive team-card">
           <span class="m-badge">Member 02 · 25E116D30</span>
           <h3 class="m-name decrypt-name" data-text="Priti Pragya Pradhan">Priti Pragya Pradhan</h3>
           <div class="m-role">Leak-Free Features &amp; Preprocessing</div>
           <p style="font-size:13px; color:var(--ink-muted); margin:0;">Cyclical sin/cos encodings, behavioral commute flags, weather interactions, causal lags, and fold-local scaling.</p>
-          <div class="m-tags"><span class="m-tag">src/features.py</span><span class="m-tag">src/preprocessing.py</span><span class="m-tag">Ch. 3 &amp; Ch. 5</span></div>
+          <div class="m-tags"><span class="m-tag">Ch. 3 &amp; Ch. 5</span></div>
         </article>
         <article class="glass-panel glass-interactive team-card">
           <span class="m-badge">Member 03 · 25E102B91</span>
           <h3 class="m-name decrypt-name" data-text="Pratyush Biswal">Pratyush Biswal</h3>
           <div class="m-role">Ensembles, Tuning &amp; Dual Regimes</div>
           <p style="font-size:13px; color:var(--ink-muted); margin:0;">10-model benchmark, 5-fold TimeSeriesSplit CV, Grid/Random search, casual+registered decomposition, and Regime B.</p>
-          <div class="m-tags"><span class="m-tag">src/models.py</span><span class="m-tag">src/tuning.py</span><span class="m-tag">Ch. 2 &amp; Ch. 6</span></div>
+          <div class="m-tags"><span class="m-tag">Ch. 2 &amp; Ch. 6</span></div>
         </article>
         <article class="glass-panel glass-interactive team-card">
           <span class="m-badge">Team Lead · 25E118A71</span>
           <h3 class="m-name decrypt-name" data-text="Soumyajyoti Ranbir">Soumyajyoti Ranbir</h3>
           <div class="m-role">Evaluation, CQR, SHAP &amp; Live Studio</div>
           <p style="font-size:13px; color:var(--ink-muted); margin:0;">MAE/MSE/RMSE/R² evaluation, efficiency Pareto, Conformal CQR, TreeSHAP, unit tests, and ML Studio UI.</p>
-          <div class="m-tags"><span class="m-tag">src/evaluation.py</span><span class="m-tag">app.py</span><span class="m-tag">Ch. 7 &amp; Ch. 8</span></div>
+          <div class="m-tags"><span class="m-tag">Ch. 7 &amp; Ch. 8</span></div>
         </article>
       </div>
 
@@ -1754,26 +1754,26 @@ def _render_dashboard_html() -> str:
     <section id="page-code" class="page">
       <div class="glass-panel page-head">
         <div>
-          <div class="eyebrow" style="margin-bottom:6px;">Stage 05 of 05 · Source Code &amp; 4-Presenter Viva Walkthrough</div>
+          <div class="eyebrow" style="margin-bottom:6px;">Stage 05 of 05 · Source Code &amp; Architecture Walkthrough</div>
           <h2>Interactive Code &amp; Architecture Explorer</h2>
-          <p>Filter by presenter, pick any Python module, and walk the examiner directly through real repository lines without leaving the presentation.</p>
+          <p>Filter by pipeline stage, pick any Python module, and walk the examiner directly through real repository lines without leaving the presentation.</p>
         </div>
         <button type="button" class="btn-ghost" onclick="goPage('hub')">← Return to Overview Hub</button>
       </div>
 
       <div class="code-filters" id="code-filters">
         <button type="button" class="filter-pill is-active" onclick="filterCodeModules('all', this)">All 12 Files</button>
-        <button type="button" class="filter-pill" onclick="filterCodeModules('swattik', this)">Member 1 · Swattik (EDA)</button>
-        <button type="button" class="filter-pill" onclick="filterCodeModules('priti', this)">Member 2 · Priti (Split &amp; Features)</button>
-        <button type="button" class="filter-pill" onclick="filterCodeModules('pratyush', this)">Member 3 · Pratyush (Models &amp; Tuning)</button>
-        <button type="button" class="filter-pill" onclick="filterCodeModules('soumyajyoti', this)">Team Lead · Soumyajyoti (Eval, SHAP &amp; App)</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('swattik', this)">Stage 01 · EDA &amp; Config</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('priti', this)">Stage 01 · Split &amp; Features</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('pratyush', this)">Stage 02 · Models &amp; Tuning</button>
+        <button type="button" class="filter-pill" onclick="filterCodeModules('soumyajyoti', this)">Stage 03/04 · Eval, App &amp; Tests</button>
       </div>
 
       <div class="glass-panel code-shell">
         <aside class="code-nav" id="code-nav">
           <button type="button" class="code-file-btn is-active" data-key="run_all" data-team="all swattik priti pratyush soumyajyoti" onclick="loadCodeModule('run_all', this)">
             <div class="cf-name">run_all.py</div>
-            <div class="cf-meta">End-to-End Orchestrator · All 4</div>
+            <div class="cf-meta">End-to-End Orchestrator</div>
           </button>
           <button type="button" class="code-file-btn" data-key="config" data-team="swattik priti" onclick="loadCodeModule('config', this)">
             <div class="cf-name">src/config.py</div>
@@ -1781,43 +1781,43 @@ def _render_dashboard_html() -> str:
           </button>
           <button type="button" class="code-file-btn" data-key="eda" data-team="swattik" onclick="loadCodeModule('eda', this)">
             <div class="cf-name">src/eda.py</div>
-            <div class="cf-meta">Swattik · Audit, Mode/Var, SHA-256</div>
+            <div class="cf-meta">Audit, Mode/Var, SHA-256</div>
           </button>
           <button type="button" class="code-file-btn" data-key="preprocessing" data-team="priti" onclick="loadCodeModule('preprocessing', this)">
             <div class="cf-name">src/preprocessing.py</div>
-            <div class="cf-meta">Priti · Chronological Split &amp; Scale</div>
+            <div class="cf-meta">Chronological Split &amp; Scale</div>
           </button>
           <button type="button" class="code-file-btn" data-key="features" data-team="priti" onclick="loadCodeModule('features', this)">
             <div class="cf-name">src/features.py</div>
-            <div class="cf-meta">Priti · Sin/Cos + Causal Lags</div>
+            <div class="cf-meta">Sin/Cos + Causal Lags</div>
           </button>
           <button type="button" class="code-file-btn" data-key="models" data-team="pratyush" onclick="loadCodeModule('models', this)">
             <div class="cf-name">src/models.py</div>
-            <div class="cf-meta">Pratyush · 10 Candidate Pipelines</div>
+            <div class="cf-meta">10 Candidate Pipelines</div>
           </button>
           <button type="button" class="code-file-btn" data-key="tuning" data-team="pratyush" onclick="loadCodeModule('tuning', this)">
             <div class="cf-name">src/tuning.py</div>
-            <div class="cf-meta">Pratyush · TimeSeriesSplit + Search</div>
+            <div class="cf-meta">TimeSeriesSplit + Search</div>
           </button>
           <button type="button" class="code-file-btn" data-key="advanced" data-team="pratyush soumyajyoti" onclick="loadCodeModule('advanced', this)">
             <div class="cf-name">src/advanced_modeling.py</div>
-            <div class="cf-meta">Pratyush &amp; Soumyajyoti · Regime B &amp; CQR</div>
+            <div class="cf-meta">Regime B &amp; Conformal CQR</div>
           </button>
           <button type="button" class="code-file-btn" data-key="evaluation" data-team="soumyajyoti" onclick="loadCodeModule('evaluation', this)">
             <div class="cf-name">src/evaluation.py</div>
-            <div class="cf-meta">Soumyajyoti · Test Eval &amp; Ablation</div>
+            <div class="cf-meta">Test Eval &amp; Ablation</div>
           </button>
           <button type="button" class="code-file-btn" data-key="app" data-team="soumyajyoti" onclick="loadCodeModule('app', this)">
             <div class="cf-name">app.py</div>
-            <div class="cf-meta">Soumyajyoti · FastAPI, SHAP &amp; UI</div>
+            <div class="cf-meta">FastAPI, SHAP &amp; Studio UI</div>
           </button>
           <button type="button" class="code-file-btn" data-key="predict" data-team="soumyajyoti" onclick="loadCodeModule('predict', this)">
             <div class="cf-name">predict.py</div>
-            <div class="cf-meta">Soumyajyoti · Standalone CLI Demo</div>
+            <div class="cf-meta">Standalone CLI Demo</div>
           </button>
           <button type="button" class="code-file-btn" data-key="tests" data-team="soumyajyoti" onclick="loadCodeModule('tests', this)">
             <div class="cf-name">tests/test_smartride.py</div>
-            <div class="cf-meta">Soumyajyoti · Leakage &amp; API Tests</div>
+            <div class="cf-meta">Leakage &amp; API Tests</div>
           </button>
         </aside>
 
@@ -1825,7 +1825,7 @@ def _render_dashboard_html() -> str:
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
             <div>
               <div class="eyebrow" id="code-stage-badge" style="margin-bottom:6px;">Orchestration · run_all.py</div>
-              <h3 id="code-owner-heading" style="margin:0; font-size:20px;">All 4 Members — End-to-End Orchestrator</h3>
+              <h3 id="code-owner-heading" style="margin:0; font-size:20px;">End-to-End Orchestrator</h3>
             </div>
             <span class="m-tag" id="code-line-count">Loading...</span>
           </div>
@@ -1904,16 +1904,16 @@ const SPEAKER_CUES = {{
     title: 'Presenter Cue (Stage 04 — Diagnostics & Viva Q&A · All 4 Members):',
     points: [
       'Flip through key diagnostic figures (07 Model Comparison, 10 Residuals & Hourly MAE, 14 Efficiency Pareto, 15 Prediction Intervals).',
-      'Summarize equal 4-member ownership across src/eda.py, src/features.py, src/models.py, and src/evaluation.py + app.py.',
+      'Summarize equal 4-member ownership across data audit, feature engineering, modeling, and evaluation/UI.',
       'Press ArrowRight (→) to enter Stage 05 and walk the examiner directly through the Python source code.'
     ]
   }},
   code: {{
     title: 'Presenter Cue (Stage 05 — Source Code Walkthrough · All 4 Members):',
     points: [
-      'Start with run_all.py to show the 5-stage reproducible pipeline, then filter by Member 1 -> 2 -> 3 -> 4.',
-      'Point out the exact causal leakage guards: LEAKAGE_AND_ID_COLS in src/config.py, split_chronological() in src/preprocessing.py, and cnt.shift(1) in src/features.py.',
-      'Show _compute_local_contribs (pred_contribs=True) in app.py and tests/test_smartride.py to prove everything is tested and verified.'
+      'Start with the end-to-end orchestrator, then filter by Stage 01 -> 02 -> 03/04.',
+      'Point out the exact causal leakage guards: LEAKAGE_AND_ID_COLS, split_chronological(), and cnt.shift(1).',
+      'Show _compute_local_contribs (pred_contribs=True) and the regression test suite to prove everything is verified.'
     ]
   }}
 }};
@@ -1981,14 +1981,14 @@ document.addEventListener('keydown', e => {{
 const EDGES = [['n-data','n-split'],['n-split','n-feat'],['n-feat','n-track-a'],['n-feat','n-track-b'],['n-track-a','n-score-a'],['n-track-b','n-score-b'],['n-score-a','n-eval'],['n-score-b','n-eval']];
 const DEFAULT_POS = {{ 'n-data':{{left:235,top:46}},'n-split':{{left:235,top:140}},'n-feat':{{left:235,top:234}},'n-track-a':{{left:38,top:340}},'n-track-b':{{left:428,top:340}},'n-score-a':{{left:38,top:444}},'n-score-b':{{left:428,top:444}},'n-eval':{{left:235,top:546}} }};
 const NODE_DETAILS = {{
-  'n-data': {{ title: 'UCI Bike Sharing (hour.csv)', desc: '17,379 hourly rows (2011–2012). Zero nulls. Target cnt = casual + registered.', owner: 'Swattik Bhattacharjee (25E102B55) · src/eda.py' }},
-  'n-split': {{ title: 'Chronological Split & Guard', desc: 'Drops instant, dteday, casual, registered. First 13,903 rows dev; final 3,476 rows held-out future test.', owner: 'Priti Pragya Pradhan (25E116D30) · src/preprocessing.py' }},
-  'n-feat': {{ title: 'Feature Engineering & Scale', desc: '24 Regime-A features + 6 strictly past causal lags (Regime B). Fold-local StandardScaler + OHE.', owner: 'Priti Pragya Pradhan (25E116D30) · src/features.py' }},
-  'n-track-a': {{ title: 'Branch A: XGB + HistGB Ensemble', desc: '10 models evaluated on 5-fold TimeSeriesSplit CV. Ensemble wins CV (46.36 MAE); HistGB hits 40.08 Test MAE.', owner: 'Pratyush Biswal (25E102B91) · src/models.py & src/tuning.py' }},
-  'n-track-b': {{ title: 'Branch B: Decomposed + Causal Lags', desc: 'Separate log1p(casual) + log1p(registered) models + past lags -> MAE 31.10, RMSE 50.56, R² 0.9474.', owner: 'Pratyush Biswal (25E102B91) · src/advanced_modeling.py' }},
-  'n-score-a': {{ title: 'Efficiency & Pareto Audit', desc: 'XGBoost serves in 2.79 ms/1k rows at 261.5 KB (82× smaller than Random Forest).', owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/advanced_modeling.py' }},
-  'n-score-b': {{ title: 'Conformalized Quantile Regression (CQR)', desc: 'Calibrates P10–P90 intervals (q_hat=9.1), boosting 80% coverage from 57.62% to 71.49%.', owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/advanced_modeling.py' }},
-  'n-eval': {{ title: 'Evaluate & FastAPI Service', desc: 'TreeSHAP local attributions, Fleet Shortage Alerts, Batch CSV scoring, and 15 diagnostic figures.', owner: 'Soumyajyoti Ranbir (25E118A71 · Team Lead) · src/evaluation.py & app.py' }},
+  'n-data': {{ title: 'UCI Bike Sharing (hour.csv)', desc: '17,379 hourly rows (2011–2012). Zero nulls. Target cnt = casual + registered.', stage: 'Stage 01 · Data Audit & EDA' }},
+  'n-split': {{ title: 'Chronological Split & Guard', desc: 'Drops instant, dteday, casual, registered. First 13,903 rows dev; final 3,476 rows held-out future test.', stage: 'Stage 01 · Leakage-Safe Split' }},
+  'n-feat': {{ title: 'Feature Engineering & Scale', desc: '24 Regime-A features + 6 strictly past causal lags (Regime B). Fold-local StandardScaler + OHE.', stage: 'Stage 01 · Feature Pipeline' }},
+  'n-track-a': {{ title: 'Branch A: XGB + HistGB Ensemble', desc: '10 models evaluated on 5-fold TimeSeriesSplit CV. Ensemble wins CV (46.36 MAE); HistGB hits 40.08 Test MAE.', stage: 'Stage 02 · Model Selection' }},
+  'n-track-b': {{ title: 'Branch B: Decomposed + Causal Lags', desc: 'Separate log1p(casual) + log1p(registered) models + past lags -> MAE 31.10, RMSE 50.56, R² 0.9474.', stage: 'Stage 02 · Dual Decomposition' }},
+  'n-score-a': {{ title: 'Efficiency & Pareto Audit', desc: 'XGBoost serves in 2.79 ms/1k rows at 261.5 KB (82× smaller than Random Forest).', stage: 'Stage 03 · Efficiency Benchmark' }},
+  'n-score-b': {{ title: 'Conformalized Quantile Regression (CQR)', desc: 'Calibrates P10–P90 intervals (q_hat=9.1), boosting 80% coverage from 57.62% to 71.49%.', stage: 'Stage 03 · Uncertainty Quantification' }},
+  'n-eval': {{ title: 'Evaluate & FastAPI Service', desc: 'TreeSHAP local attributions, Fleet Shortage Alerts, Batch CSV scoring, and 15 diagnostic figures.', stage: 'Stage 04 · Serving & Diagnostics' }},
 }};
 
 let pulseTweens = [];
@@ -2036,7 +2036,7 @@ function selectNode(id) {{
     document.getElementById('node-detail-body').innerHTML =
       `<h4 style="margin:0 0 6px; color:var(--ink); font-size:14px;">${{info.title}}</h4>` +
       `<p style="margin:0 0 10px; line-height:1.55;">${{info.desc}}</p>` +
-      `<div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--cobalt); background:var(--sky-soft); padding:7px 9px; border-radius:7px;">Owner: ${{info.owner}}</div>`;
+      `<div style="font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--cobalt); background:var(--sky-soft); padding:7px 9px; border-radius:7px;">${{info.stage}}</div>`;
   }}
   drawWires();
   switchInspector(id === 'n-eval' ? 'sim' : 'props');
@@ -2346,7 +2346,7 @@ async function loadCodeModule(moduleKey, btn) {{
       CODE_CACHE.set(moduleKey, d);
     }}
     document.getElementById('code-stage-badge').textContent = `${{d.stage}} · ${{d.file}}`;
-    document.getElementById('code-owner-heading').textContent = `${{d.owner}} — ${{d.role}}`;
+    document.getElementById('code-owner-heading').textContent = d.role;
     document.getElementById('code-line-count').textContent = `${{d.line_count}} lines`;
     document.getElementById('code-viva-note').innerHTML = `<strong>Examiner Script:</strong> ${{escapeHtml(d.viva_note)}}`;
     document.getElementById('code-filepath').textContent = d.file;
